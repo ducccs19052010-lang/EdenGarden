@@ -1,0 +1,2239 @@
+<!DOCTYPE html>
+<html lang="vi" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Vườn Eden">
+  <meta id="meta-theme-color" name="theme-color" content="#121817">
+  <title>Vườn Eden</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+
+  <!-- Multi-Theme & Seasonal Engine (loads synchronously to prevent FOUC) -->
+  <script src="js/themes.js"></script>
+
+  <!-- Detect Electron runtime & apply saved theme + preset early to prevent flash of wrong mode -->
+  <script>
+    if (typeof navigator === 'object' && /Electron/i.test(navigator.userAgent)) {
+      document.documentElement.classList.add('is-electron');
+    }
+    try {
+      var _edenRaw = localStorage.getItem('eden-roadmap-v4-state');
+      var _edenState = _edenRaw ? JSON.parse(_edenRaw) : null;
+      if (window.EdenThemes && typeof window.EdenThemes.readThemePrefsFromStorage === 'function') {
+        var _edenPrefs = window.EdenThemes.readThemePrefsFromStorage(localStorage);
+        window.EdenThemes.applyThemeToDocument(_edenPrefs.theme, _edenPrefs.themePreset, _edenPrefs.seasonalEffects, document);
+      } else if (!(_edenState && _edenState.uiThemeVersion === 2 && _edenState.theme === 'light')) {
+        document.documentElement.classList.add('dark');
+      }
+    } catch (e) {
+      document.documentElement.classList.add('dark');
+    }
+  </script>
+
+  <!-- Google Fonts: Plus Jakarta Sans (Sharp Vietnamese Typography) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    window.tailwind = window.tailwind || {};
+    window.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif']
+          },
+          colors: {
+            brand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              400: '#2dd4bf',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              900: '#0d3b38'
+            },
+            edtech: {
+              bg: '#121817',
+              banner: '#0D3B38',
+              card: '#1A2422',
+              subtle: '#141D1B',
+              border: '#2A3B38',
+              accent: '#2DD4BF',
+              amber: '#FBBF24',
+              coral: '#F87171',
+              muted: '#52605D'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons & Chart.js CDN with Electron Node module safeguard -->
+  <script>
+    if (typeof module === 'object') {
+      window.tempLucideModule = module;
+      module = undefined;
+    }
+  </script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    if (window.tempLucideModule) {
+      module = window.tempLucideModule;
+    }
+  </script>
+
+  <!-- Modern App Stylesheet (Deep Teal EdTech Design System) -->
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="h-full bg-[#F5F6F2] text-[#0D3B38] antialiased dark:bg-[#121817] dark:text-[#F8FAFC] transition-colors duration-200">
+
+  <!-- Subtle Seasonal Atmosphere Overlay (Snow, Petals, Leaves, Festive Sparks) -->
+  <div id="seasonal-ambient-layer" aria-hidden="true" data-active-effect="none"></div>
+
+  <div class="min-h-full flex flex-col">
+
+    <!-- TOP UNIFIED CHROME (SEAMLESS TITLEBAR OVERLAY + APP HEADER) -->
+    <div id="top-chrome" class="sticky top-0 z-20 border-b border-[#DCE5E2] bg-[#F5F6F2] dark:border-[#2A3B38] dark:bg-[#121817] transition-colors duration-200">
+
+      <!-- Electron Native Titlebar Strip (Window Controls Overlay) -->
+      <div id="app-titlebar" class="electron-only-titlebar app-drag h-[36px] items-center select-none bg-[#F5F6F2] dark:bg-[#121817] transition-colors duration-200">
+        <div class="electron-titlebar-inner flex items-center justify-between gap-3 px-4 sm:px-6 h-full">
+          <div class="flex items-center gap-2 min-w-0">
+            <i data-lucide="sprout" class="w-3.5 h-3.5 text-[#0D3B38] dark:text-[#2DD4BF] shrink-0"></i>
+            <span class="text-xs font-bold tracking-[-0.01em] text-[#0D3B38] dark:text-[#94A3B8] truncate">Vườn Eden</span>
+            <span id="titlebar-season-chip" class="hidden items-center gap-1 rounded-full border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC] dark:bg-[#1A2422] px-2 py-0.5 text-[10px] font-bold text-[#0D3B38] dark:text-[#2DD4BF] truncate"></span>
+          </div>
+
+          <button type="button" data-act="open-palette"
+                  class="app-no-drag hidden sm:flex items-center justify-between gap-6 w-full max-w-[340px] rounded-lg border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] hover:border-[#2DD4BF] dark:hover:border-[#2DD4BF]/50 px-3 py-1 text-[11px] font-medium text-[#52605D] dark:text-[#94A3B8] shadow-sm dark:shadow-none transition cursor-pointer"
+                  title="Tìm kiếm & Mở nhanh lệnh (Ctrl+K)">
+            <span class="flex items-center gap-1.5 truncate">
+              <i data-lucide="search" class="w-3 h-3 text-[#52605D] dark:text-[#52605D] shrink-0"></i>
+              <span class="truncate">Tìm nhanh tác vụ hoặc lệnh...</span>
+            </span>
+            <kbd class="text-[10px] font-bold tracking-[0.03em] text-[#52605D] dark:text-[#52605D] shrink-0">Ctrl K</kbd>
+          </button>
+
+          <div class="hidden sm:block w-16 shrink-0"></div>
+        </div>
+      </div>
+
+      <!-- TOP APP HEADER -->
+      <header class="px-3 py-2 sm:px-5">
+      <div class="w-full flex flex-wrap items-center justify-between gap-2">
+
+        <!-- Brand Logo, Version, Streak & Cultivation -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-0">
+          <div class="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-xl bg-[#0D3B38] text-[#2DD4BF] dark:bg-[#0D3B38] dark:text-[#2DD4BF] border border-[#0D3B38] dark:border-[#2A3B38] shadow-sm dark:shadow-none font-bold shrink-0">
+            <i data-lucide="sprout" class="w-4 h-4"></i>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <h1 class="text-sm sm:text-[15px] font-extrabold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC] whitespace-nowrap">Vườn Eden</h1>
+            <span class="hidden lg:inline-block rounded-md bg-[#E6F0EC] text-[#0D3B38] dark:bg-[#0D3B38] dark:text-[#2DD4BF] border border-[#2DD4BF]/60 dark:border-[#2A3B38] text-[10px] px-1.5 py-0.2 font-bold uppercase tracking-[0.05em]">PRO</span>
+          </div>
+
+          <!-- Streak Pill & Popover -->
+          <div id="streak-widget-wrap" class="relative ml-0.5 pl-1.5 sm:pl-2 border-l border-[#DCE5E2] dark:border-[#2A3B38] shrink-0">
+            <button id="btn-streak-pill" type="button" data-act="toggle-streak-popover"
+                    class="flex items-center gap-1 rounded-full border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC] dark:bg-[#1A2422] text-[#0D3B38] dark:text-[#94A3B8] px-2 py-1 text-xs font-semibold transition cursor-pointer select-none whitespace-nowrap"
+                    title="Chuỗi ngày tập trung (Bấm để xem chi tiết & cài đặt)">
+              <i data-lucide="flame" class="w-3.5 h-3.5 shrink-0"></i>
+              <span class="font-mono font-bold tabular-nums">0</span>
+            </button>
+
+            <div id="streak-popover" class="hidden absolute left-0 top-full mt-2 w-80 sm:w-[340px] max-w-[calc(100vw-2rem)] rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-4 shadow-md dark:shadow-none z-50 space-y-3.5 origin-top-left">
+            </div>
+          </div>
+
+          <!-- Cultivation Rank Pill & Dong Phu Popover -->
+          <div id="cultivation-widget-wrap" class="relative shrink-0">
+            <button id="btn-cultivation-pill" type="button" data-act="toggle-cultivation-popover"
+                    class="flex items-center gap-1.5 rounded-full border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC] dark:bg-[#1A2422] text-[#0D3B38] dark:text-[#2DD4BF] px-2.5 py-1 text-xs font-semibold transition cursor-pointer select-none whitespace-nowrap"
+                    title="Cảnh giới Tu Luyện & Thí Luyện Tháng (Bấm để mở Động Phủ)">
+              <span class="font-mono font-bold">Luyện Khí</span>
+            </button>
+
+            <div id="cultivation-popover" class="hidden absolute left-0 top-full mt-2 w-[340px] sm:w-[390px] max-w-[calc(100vw-2rem)] rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-4 shadow-xl dark:shadow-none z-50 space-y-3.5 origin-top-left max-h-[82vh] overflow-y-auto">
+            </div>
+          </div>
+        </div>
+
+        <!-- Month Navigation, SPA View Switcher & Controls -->
+        <div class="flex flex-wrap items-center gap-1 sm:gap-1.5 text-sm shrink-0">
+
+          <!-- Main SPA View Switcher (Làm việc <-> Thống kê) -->
+          <div id="main-view-switcher" class="hidden sm:flex rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC] dark:bg-[#1A2422] p-0.5 shrink-0" role="tablist" aria-label="Chuyển đổi khu vực chính">
+            <button id="btn-main-view-workspace" type="button" data-act="switch-main-view" data-view="workspace"
+                    class="rounded-lg px-2.5 py-1 text-xs font-bold transition flex items-center gap-1 whitespace-nowrap bg-[#FFFFFF] text-[#0D3B38] border-b-2 border-[#2DD4BF] shadow-sm dark:bg-[#2DD4BF] dark:text-[#121817] dark:border-b-0 dark:shadow-none"
+                    title="Không gian làm việc (Timeline & Kanban)">
+              <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+              <span>Làm việc</span>
+            </button>
+            <button id="btn-main-view-stats" type="button" data-act="switch-main-view" data-view="stats"
+                    class="rounded-lg px-2.5 py-1 text-xs font-semibold transition flex items-center gap-1 whitespace-nowrap text-[#52605D] hover:text-[#0D3B38] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]"
+                    title="Báo cáo & Thống kê Hiệu suất">
+              <i data-lucide="bar-chart-2" class="w-3.5 h-3.5"></i>
+              <span>Thống kê</span>
+            </button>
+          </div>
+
+          <!-- Workspace-only Controls (Month Nav, Today, Timeline vs Kanban) -->
+          <div id="workspace-header-controls" class="flex flex-nowrap items-center gap-1 sm:gap-1.5 shrink-0">
+            <!-- Month Selector -->
+            <div class="flex items-center rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC] dark:bg-[#1A2422] p-0.5 shrink-0">
+              <button data-act="nav" data-d="-1" class="rounded-lg p-1 text-[#52605D] dark:text-[#94A3B8] hover:text-[#0D3B38] dark:hover:text-[#F8FAFC] hover:bg-[#FFFFFF] dark:hover:bg-[#141D1B] transition" title="Tháng trước">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              </button>
+              <span id="mlabel" class="px-1.5 font-bold text-xs font-mono min-w-[78px] text-center tabular-nums text-[#0D3B38] dark:text-[#F8FAFC] whitespace-nowrap"></span>
+              <button data-act="nav" data-d="1" class="rounded-lg p-1 text-[#52605D] dark:text-[#94A3B8] hover:text-[#0D3B38] dark:hover:text-[#F8FAFC] hover:bg-[#FFFFFF] dark:hover:bg-[#141D1B] transition" title="Tháng sau">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <!-- Today Button -->
+            <button data-act="today" class="flex items-center gap-1 rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] px-2 py-1.5 text-xs font-semibold text-[#0D3B38] dark:text-[#F8FAFC] hover:bg-[#E6F0EC] dark:hover:bg-[#0D3B38] shadow-sm dark:shadow-none transition whitespace-nowrap shrink-0" title="Quay về ngày hôm nay (T)">
+              <i data-lucide="calendar" class="w-3.5 h-3.5 text-[#0D3B38] dark:text-[#2DD4BF]"></i>
+              <span class="hidden md:inline">Hôm nay</span>
+              <span class="kbd-shortcut hidden 2xl:inline-flex">T</span>
+            </button>
+
+            <!-- View Switcher (Timeline vs Kanban) -->
+            <div class="flex rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC] dark:bg-[#1A2422] p-0.5 shrink-0">
+              <button data-act="view" data-v="timeline" class="rounded-lg px-2 py-1 text-xs font-semibold transition flex items-center gap-1 whitespace-nowrap" title="Lịch biểu theo giờ trong ngày (1)">
+                <i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i>
+                <span>Timeline</span><span class="hidden 2xl:inline"> (Lịch giờ)</span>
+                <span class="kbd-shortcut hidden 2xl:inline-flex">1</span>
+              </button>
+              <button data-act="view" data-v="kanban" class="rounded-lg px-2 py-1 text-xs font-semibold transition flex items-center gap-1 whitespace-nowrap" title="Bảng nhiệm vụ theo tuần (2)">
+                <i data-lucide="columns" class="w-3.5 h-3.5"></i>
+                <span>Kanban</span>
+                <span class="kbd-shortcut hidden 2xl:inline-flex">2</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Utility Icons: Command Palette, Ritual, AI, Dark Mode, Backup -->
+          <div class="flex items-center gap-0.5 border-l border-[#DCE5E2] dark:border-[#2A3B38] pl-1 shrink-0">
+            <!-- Command Palette trigger -->
+            <button data-act="open-palette" class="action-btn p-1.5 text-[#52605D] dark:text-[#94A3B8]" title="Mở danh mục lệnh (Ctrl+K)">
+              <i data-lucide="command" class="w-4 h-4 text-[#0D3B38] dark:text-[#2DD4BF]"></i>
+            </button>
+
+            <!-- Focus Ritual Checklist Settings -->
+            <button data-act="open-ritual-settings" class="action-btn p-1.5 text-[#52605D] dark:text-[#94A3B8]" title="Cài đặt Pre-session Checklist (Focus Ritual)">
+              <i data-lucide="list-checks" class="w-4 h-4 text-[#0D3B38] dark:text-[#2DD4BF]"></i>
+            </button>
+
+            <!-- AI Settings trigger -->
+            <button data-act="open-ai-settings" class="action-btn p-1.5 text-[#0D3B38] dark:text-[#2DD4BF]" title="Cài đặt Google Gemini AI Key">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+            </button>
+
+            <!-- Theme Studio & Seasonal Picker -->
+            <button id="btn-theme-studio" data-act="open-theme-modal" class="action-btn relative flex items-center gap-1 p-1.5 text-[#52605D] dark:text-[#94A3B8]" title="Kho Chủ đề Màu & Theo Mùa (Giáng Sinh, Tết, Halloween, 4 Mùa...)">
+              <span id="theme-preset-emoji" class="hidden text-xs leading-none"></span>
+              <i data-lucide="palette" class="w-4 h-4 text-[#0D3B38] dark:text-[#2DD4BF]"></i>
+              <span id="theme-preset-dot" class="absolute bottom-0.5 right-0.5 w-2 h-2 rounded-full border border-[#F5F6F2] dark:border-[#121817] bg-[#2DD4BF]"></span>
+            </button>
+
+            <!-- Dark Mode Toggle -->
+            <button id="theme-toggle" class="action-btn p-1.5 text-[#52605D] dark:text-[#94A3B8]" title="Đổi giao diện Sáng/Tối">
+              <span id="theme-icon" class="flex items-center justify-center">
+                <i data-lucide="sun" class="w-4 h-4"></i>
+              </span>
+            </button>
+
+            <!-- Export -->
+            <button data-act="export" class="action-btn p-1.5 text-[#52605D] dark:text-[#94A3B8]" title="Xuất dữ liệu JSON (Backup)">
+              <i data-lucide="download" class="w-4 h-4"></i>
+            </button>
+
+            <!-- Import -->
+            <button data-act="import-trigger" class="action-btn p-1.5 text-[#52605D] dark:text-[#94A3B8]" title="Nhập dữ liệu JSON (Restore)">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+            </button>
+            <input type="file" id="import-file" accept=".json" class="hidden" />
+          </div>
+
+          <!-- Add Task Button -->
+          <button data-act="add-task" class="hidden sm:flex ml-0.5 items-center gap-1 rounded-xl bg-[#0D3B38] hover:bg-[#134E4A] text-white dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#121817] px-2.5 py-1.5 text-xs font-bold shadow-sm dark:shadow-none transition whitespace-nowrap shrink-0">
+            <i data-lucide="plus" class="w-3.5 h-3.5 text-[#2DD4BF] dark:text-current"></i>
+            <span>Thêm Task</span>
+            <span class="rounded bg-white/15 dark:bg-black/15 px-1 py-0.2 text-[10px] font-bold hidden 2xl:inline">C</span>
+          </button>
+        </div>
+      </div>
+    </header>
+    </div>
+
+    <!-- MAIN APP CONTAINER: WORKSPACE VIEW -->
+    <main id="view-workspace" class="mx-auto w-full max-w-7xl flex-1 p-4 pb-28 sm:p-6 space-y-6">
+
+      <!-- DẢI THÓI QUEN HẰNG NGÀY (DAILY HABITS · CÔNG KHÓA HÔM NAY) -->
+      <section id="habits-section" class="rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] shadow-sm dark:shadow-none px-4 py-3.5 sm:px-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2 min-w-0">
+            <span class="p-1.5 rounded-lg bg-[#E6F0EC] text-[#0F766E] dark:bg-[#0D3B38] dark:text-[#2DD4BF] shrink-0">
+              <i data-lucide="repeat" class="w-4 h-4"></i>
+            </span>
+            <h2 class="text-sm font-bold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC] truncate">Thói quen Hằng ngày</h2>
+            <span id="habits-today-badge" class="rounded-full bg-[#E6F0EC] text-[#0D3B38] dark:bg-[#0D3B38] dark:text-[#2DD4BF] border border-[#2DD4BF]/50 dark:border-[#2A3B38] px-2 py-0.5 text-[11px] font-mono font-bold tabular-nums shrink-0">0/0 hôm nay</span>
+            <span id="habits-night-badge" class="hidden rounded-full bg-[#FEF3C7] text-[#92400E] dark:bg-[#FBBF24]/15 dark:text-[#FBBF24] border border-[#F59E0B]/40 dark:border-[#FBBF24]/30 px-2 py-0.5 text-[10.5px] font-mono font-semibold shrink-0"></span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button id="btn-habits-day-toggle" type="button" data-act="toggle-habits-day-mode"
+                    class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#141D1B] hover:border-[#2DD4BF] px-2.5 py-1 text-[11px] font-semibold text-[#52605D] dark:text-[#94A3B8] transition cursor-pointer"
+                    title="Xem hoặc chốt bù thói quen của hôm qua (lỡ quên tick trước khi ngủ)">
+              Hôm qua
+            </button>
+            <button id="btn-habits-cutoff" type="button" data-act="toggle-habits-cutoff-bar"
+                    class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#141D1B] hover:border-[#2DD4BF] px-2 py-1 text-[11px] font-mono font-semibold text-[#52605D] dark:text-[#94A3B8] transition cursor-pointer"
+                    title="Đổi giờ sang ngày mới cho người thức khuya (VD: 03:00 sáng)">
+              🌙 00:00
+            </button>
+            <button id="btn-habits-show-all" type="button" data-act="toggle-habits-show-all" class="hidden rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#141D1B] hover:border-[#2DD4BF] px-2.5 py-1 text-[11px] font-semibold text-[#52605D] dark:text-[#94A3B8] transition">
+              Xem tất cả
+            </button>
+            <button type="button" data-act="open-habit-modal" class="rounded-xl bg-[#0D3B38] hover:bg-[#134E4A] text-white dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#121817] px-3 py-1.5 text-xs font-bold shadow-sm dark:shadow-none transition flex items-center gap-1">
+              <i data-lucide="plus" class="w-3.5 h-3.5 text-[#2DD4BF] dark:text-current"></i>
+              <span>Thêm Thói quen</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="habits-cutoff-bar" class="hidden flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#141D1B] px-3 py-2 text-[11px]">
+          <div class="text-[#52605D] dark:text-[#94A3B8]">
+            <span class="font-bold text-[#0D3B38] dark:text-[#F8FAFC]">🌙 Giờ sang ngày mới:</span>
+            <span>Hoạt động sau 00:00 vẫn tính vào ngày hôm trước (Công khóa · Chuỗi ngày · Focus Timer).</span>
+          </div>
+          <div id="habits-cutoff-options" class="flex flex-wrap items-center gap-1 font-mono">
+            <button type="button" data-act="set-day-cutoff" data-val="0" class="rounded-lg border px-2 py-0.5 text-[11px] font-semibold transition cursor-pointer">00:00</button>
+            <button type="button" data-act="set-day-cutoff" data-val="1" class="rounded-lg border px-2 py-0.5 text-[11px] font-semibold transition cursor-pointer">01:00</button>
+            <button type="button" data-act="set-day-cutoff" data-val="2" class="rounded-lg border px-2 py-0.5 text-[11px] font-semibold transition cursor-pointer">02:00</button>
+            <button type="button" data-act="set-day-cutoff" data-val="3" class="rounded-lg border px-2 py-0.5 text-[11px] font-semibold transition cursor-pointer">03:00</button>
+            <button type="button" data-act="set-day-cutoff" data-val="4" class="rounded-lg border px-2 py-0.5 text-[11px] font-semibold transition cursor-pointer">04:00</button>
+            <button type="button" data-act="set-day-cutoff" data-val="5" class="rounded-lg border px-2 py-0.5 text-[11px] font-semibold transition cursor-pointer">05:00</button>
+          </div>
+        </div>
+
+        <div id="habits-today-list" class="flex flex-wrap gap-2.5"></div>
+      </section>
+
+      <!-- TOP DASHBOARD: TIÊU ĐIỂM HÔM NAY & ĐẾM NGƯỢC CỘT MỐC -->
+      <div class="grid gap-5 grid-cols-1 lg:grid-cols-12">
+
+        <!-- KHỐI 1: TOP 3 HÔM NAY (7 COLS) -->
+        <section class="lg:col-span-7 flex flex-col rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] shadow-sm dark:shadow-none p-5 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between border-b border-[#DCE5E2] dark:border-[#2A3B38] pb-3 gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <i data-lucide="crosshair" class="w-4 h-4 text-[#0D3B38] dark:text-[#2DD4BF] shrink-0"></i>
+              <h2 class="text-sm sm:text-base font-bold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC] truncate">Top 3 Hôm nay</h2>
+              <span id="today-date-badge" class="rounded-md bg-[#E6F0EC] text-[#0D3B38] dark:bg-[#0D3B38] dark:text-[#2DD4BF] border border-[#2DD4BF]/60 dark:border-[#2A3B38] text-[11px] px-2 py-0.5 font-bold uppercase tracking-[0.05em] tabular-nums shrink-0"></span>
+              <span id="top3-win-badge" class="hidden rounded-full px-2 py-0.5 text-[10.5px] font-mono font-bold border shrink-0"></span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="today-stats" class="text-xs font-medium text-[#52605D] dark:text-[#94A3B8] tabular-nums hidden sm:inline"></span>
+              <button type="button" data-act="open-top3-picker" class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#141D1B] hover:border-[#2DD4BF] px-2.5 py-1.5 text-xs font-semibold text-[#0D3B38] dark:text-[#2DD4BF] transition flex items-center gap-1" title="Chọn việc có sẵn đưa vào Top 3">
+                <i data-lucide="pin" class="w-3.5 h-3.5"></i> <span>Chọn</span>
+              </button>
+              <button type="button" data-act="add-today-top3" class="rounded-xl bg-[#0D3B38] hover:bg-[#134E4A] text-white dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#121817] px-3 py-1.5 text-xs font-bold shadow-sm dark:shadow-none transition flex items-center gap-1" title="Tạo việc mới và ghim vào Top 3 hôm nay">
+                <i data-lucide="plus" class="w-3.5 h-3.5 text-[#2DD4BF] dark:text-current"></i> <span>Thêm Top 3</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Thanh tiến độ Top 3 Hôm nay -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-[11px] text-[#52605D] dark:text-[#94A3B8] font-bold uppercase tracking-[0.05em] tabular-nums">
+              <span>Tiến độ 3 Việc Quan Trọng Nhất</span>
+              <span id="today-pct-text" class="text-[#0D3B38] dark:text-[#2DD4BF]">0%</span>
+            </div>
+            <div class="h-2 w-full rounded-full bg-[#E6F0EC] dark:bg-[#121817] overflow-hidden">
+              <div id="today-progress-bar" class="h-full rounded-full bg-[#2DD4BF] dark:bg-[#2DD4BF] transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Dải Top 3 Things (#1 Hero + #2/#3) -->
+          <div id="today-tasks-list" class="space-y-2.5 flex-1 pt-1 max-h-[420px] overflow-y-auto pr-1"></div>
+        </section>
+
+        <!-- KHỐI 2: ĐẾM NGƯỢC CỘT MỐC & BÀI KIỂM TRA (5 COLS) -->
+        <section class="lg:col-span-5 flex flex-col rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] shadow-sm dark:shadow-none p-5 space-y-3.5">
+          <div class="flex items-center justify-between border-b border-[#DCE5E2] dark:border-[#2A3B38] pb-3 gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <i data-lucide="hourglass" class="w-4 h-4 text-[#FBBF24] dark:text-[#FBBF24] shrink-0"></i>
+              <h2 class="text-sm sm:text-base font-bold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC] truncate">Đếm ngược Kỳ thi & Cột mốc</h2>
+              <span id="milestones-month-badge" class="rounded-md bg-[#FEF3C7] text-[#92400E] dark:bg-[#FBBF24]/15 dark:text-[#FBBF24] border border-[#FBBF24]/60 dark:border-[#FBBF24]/30 text-[10px] px-2 py-0.5 font-bold uppercase tracking-[0.05em] font-mono tabular-nums shrink-0"></span>
+            </div>
+            <button data-act="add-exam-task" class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-transparent hover:bg-[#E6F0EC] dark:hover:bg-[#0D3B38] text-[#0D3B38] dark:text-[#F8FAFC] px-2.5 py-1.5 text-xs font-semibold shadow-sm dark:shadow-none transition flex items-center gap-1 shrink-0">
+              <i data-lucide="plus" class="w-3.5 h-3.5 text-[#0D3B38] dark:text-[#2DD4BF]"></i> <span>Thêm Cột mốc</span>
+            </button>
+          </div>
+
+          <!-- Danh sách Cột mốc đếm ngược -->
+          <div id="milestones-list" class="space-y-2.5 flex-1 max-h-[320px] overflow-y-auto pr-1"></div>
+        </section>
+
+      </div>
+
+      <!-- DANH SÁCH MỤC TIÊU THÁNG (GOALS) -->
+      <section class="space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <h2 class="text-xs font-bold uppercase tracking-[0.05em] text-[#0D3B38] dark:text-[#F8FAFC]">Mục tiêu Tháng</h2>
+            <span class="text-xs font-medium text-[#52605D] dark:text-[#94A3B8]">(Bấm thẻ để xem Lộ trình Stepper chi tiết)</span>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <button data-act="open-goals-archive" class="text-xs font-bold text-[#0F766E] hover:text-[#0D3B38] dark:text-[#2DD4BF] dark:hover:text-[#5EEAD4] bg-[#E6F0EC] dark:bg-[#0D3B38] border border-[#2DD4BF]/50 dark:border-[#2A3B38] rounded-xl px-3 py-1.5 transition flex items-center gap-1.5 shadow-sm dark:shadow-none">
+              <i data-lucide="archive" class="w-3.5 h-3.5"></i>
+              <span>Lưu trữ</span>
+              <span id="goals-archive-count" class="rounded-md bg-[#0D3B38] text-white dark:bg-[#2DD4BF] dark:text-[#121817] px-1.5 py-0.5 text-[10px] font-mono font-extrabold tabular-nums">0</span>
+            </button>
+            <button data-act="manage-goals" class="text-xs font-bold text-[#0D3B38] hover:text-[#134E4A] dark:text-[#2DD4BF] dark:hover:text-[#5EEAD4] transition flex items-center gap-1.5">
+              <i data-lucide="settings" class="w-3.5 h-3.5 text-[#0D3B38] dark:text-[#2DD4BF]"></i> Quản lý mục tiêu
+            </button>
+          </div>
+        </div>
+
+        <div id="goals" class="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-4"></div>
+      </section>
+
+      <!-- INBOX: VIỆC PHÁT SINH / QUICK CAPTURE (THU GỌN / BẤM ĐỂ MỞ RỘNG) -->
+      <section id="inbox-section" class="rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] shadow-sm dark:shadow-none overflow-hidden">
+        <div id="inbox-header" data-act="toggle-inbox" class="flex items-center justify-between p-3.5 sm:px-5 cursor-pointer hover:bg-[#E6F0EC]/45 dark:hover:bg-[#141D1B] transition select-none">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="p-1.5 rounded-lg bg-[#0D3B38] text-[#2DD4BF] dark:bg-[#0D3B38] dark:text-[#2DD4BF]">
+              <i data-lucide="zap" class="w-4 h-4"></i>
+            </span>
+            <div class="flex items-center gap-2.5 min-w-0">
+              <h2 class="text-xs font-bold text-[#0D3B38] dark:text-[#F8FAFC] uppercase tracking-[0.05em]">Inbox · Việc phát sinh</h2>
+              <span id="inbox-count" class="rounded-full bg-[#E6F0EC] border border-[#DCE5E2] dark:bg-[#0D3B38] dark:border-[#2A3B38] px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.05em] text-[#0D3B38] dark:text-[#2DD4BF]">0 việc</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button data-act="open-quick-capture" class="rounded-xl border border-dashed border-[#0D3B38]/40 dark:border-[#2DD4BF]/50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.05em] text-[#0D3B38] hover:bg-[#E6F0EC] dark:text-[#2DD4BF] dark:hover:bg-[#0D3B38] transition flex items-center gap-1" title="Ghi nhanh việc (Ctrl+Shift+Space)">
+              <i data-lucide="zap" class="w-3 h-3 text-[#0D3B38] dark:text-[#2DD4BF]"></i>
+              <span>Ghi nhanh</span>
+              <span class="rounded bg-[#E6F0EC] text-[#0D3B38] dark:bg-[#121817] dark:text-[#94A3B8] px-1 py-0.2 text-[9px] font-bold hidden md:inline">Ctrl+Shift+Space</span>
+            </button>
+            <span id="inbox-chevron" class="text-[#52605D] dark:text-[#94A3B8] transition-transform duration-200 flex items-center justify-center">
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </span>
+          </div>
+        </div>
+
+        <!-- Collapsible Content (Mặc định ẩn) -->
+        <div id="inbox-content" class="hidden border-t border-[#DCE5E2] dark:border-[#2A3B38] p-4 bg-[#E6F0EC]/45 dark:bg-[#141D1B]">
+          <div id="inbox-list" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+        </div>
+      </section>
+
+      <!-- BACKLOG: KHO BƯỚC CHƯA LÊN LỊCH (THU GỌN / BẤM ĐỂ MỞ RỘNG) -->
+      <section id="backlog-section" class="rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] shadow-sm dark:shadow-none overflow-hidden">
+        <div id="backlog-header" data-act="toggle-backlog" class="flex items-center justify-between p-3.5 sm:px-5 cursor-pointer hover:bg-[#E6F0EC]/45 dark:hover:bg-[#141D1B] transition select-none">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="p-1.5 rounded-lg bg-[#FBBF24]/25 text-[#92400E] dark:bg-[#FBBF24]/15 dark:text-[#FBBF24]">
+              <i data-lucide="inbox" class="w-4 h-4"></i>
+            </span>
+            <div class="flex items-center gap-2.5 min-w-0">
+              <h2 class="text-xs font-bold text-[#0D3B38] dark:text-[#F8FAFC] uppercase tracking-[0.05em]">Kho bước chưa lên lịch</h2>
+              <span id="backlog-count" class="rounded-full bg-[#FEF3C7] border border-[#FBBF24]/60 dark:bg-[#FBBF24]/15 dark:border-[#FBBF24]/30 px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.05em] text-[#92400E] dark:text-[#FBBF24]">0 bước</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button data-act="add-task" class="rounded-xl border border-dashed border-[#0D3B38]/40 dark:border-[#2DD4BF]/50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.05em] text-[#0D3B38] hover:bg-[#E6F0EC] dark:text-[#2DD4BF] dark:hover:bg-[#0D3B38] transition" title="Thêm việc vào kho">+ Thêm việc</button>
+            <span id="backlog-chevron" class="text-[#52605D] dark:text-[#94A3B8] transition-transform duration-200 flex items-center justify-center">
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </span>
+          </div>
+        </div>
+
+        <!-- Collapsible Content (Mặc định ẩn) -->
+        <div id="backlog-content" class="hidden border-t border-[#DCE5E2] dark:border-[#2A3B38] p-4 bg-[#E6F0EC]/45 dark:bg-[#141D1B]">
+          <div id="backlog-list" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+        </div>
+      </section>
+
+      <!-- MAIN VIEW RENDERER (TIMELINE OR KANBAN) -->
+      <section id="view-container" class="mt-5"></section>
+    </main>
+
+    <!-- STATS ANALYTICS VIEW (SPA VIEW) -->
+    <section id="view-stats" class="hidden mx-auto w-full max-w-7xl flex-1 p-4 pb-28 sm:p-6 space-y-6">
+
+      <!-- STATS VIEW SUB-HEADER & CONTROLS -->
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-4 sm:px-5 shadow-sm dark:shadow-none">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0D3B38] text-[#2DD4BF] dark:bg-[#0D3B38] dark:text-[#2DD4BF] border border-[#0D3B38] dark:border-[#2A3B38] font-bold">
+            <i data-lucide="bar-chart-2" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base font-extrabold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC]">Báo cáo & Thống kê Hiệu suất</h2>
+              <span class="rounded-full bg-[#E6F0EC] text-[#0D3B38] dark:bg-[#0D3B38] dark:text-[#2DD4BF] border border-[#2DD4BF]/60 dark:border-[#2A3B38] text-[11px] px-2.5 py-0.5 font-bold uppercase tracking-[0.05em]">Productivity Analytics</span>
+            </div>
+            <p class="text-xs font-medium text-[#52605D] dark:text-[#94A3B8]">Đo lường thời gian thực tế, độ tập trung và nhịp độ hoàn thành mục tiêu</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Filter Tháng thông minh -->
+          <div class="flex items-center rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC] dark:bg-[#141D1B] p-0.5 text-xs">
+            <select id="month-filter" class="bg-transparent px-2.5 py-1 font-semibold text-[#0D3B38] dark:text-[#F8FAFC] dark:bg-[#1A2422] outline-none cursor-pointer font-mono">
+              <option value="current">Tháng hiện tại</option>
+              <option value="all">Toàn bộ thời gian</option>
+            </select>
+          </div>
+
+          <!-- Nút Copy Markdown Báo cáo -->
+          <button id="btn-copy-md" type="button" class="flex items-center gap-1.5 rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#141D1B] px-3 py-1.5 text-xs font-semibold text-[#0D3B38] dark:text-[#F8FAFC] hover:bg-[#E6F0EC] dark:hover:bg-[#1A2422] dark:hover:border-[#2DD4BF]/40 transition shadow-sm dark:shadow-none" title="Sao chép tóm tắt Markdown">
+            <i data-lucide="copy" class="w-3.5 h-3.5 text-[#0F766E] dark:text-[#2DD4BF]"></i>
+            <span class="hidden sm:inline">Sao chép MD</span>
+          </button>
+
+          <!-- Nút Làm Mới -->
+          <button id="btn-refresh" type="button" class="flex items-center gap-1.5 rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#141D1B] px-3 py-1.5 text-xs font-semibold text-[#0D3B38] dark:text-[#F8FAFC] hover:bg-[#E6F0EC] dark:hover:bg-[#1A2422] dark:hover:border-[#2DD4BF]/40 transition shadow-sm dark:shadow-none" title="Tải lại dữ liệu (R)">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-[#52605D] dark:text-[#94A3B8]"></i>
+            <span class="hidden sm:inline">Làm mới</span>
+            <span class="kbd-shortcut hidden sm:inline-flex">R</span>
+          </button>
+
+          <!-- Nút Cài đặt AI -->
+          <button id="btn-open-ai-settings" type="button" data-act="open-ai-settings" class="flex items-center gap-1.5 rounded-xl border border-[#0D3B38] dark:border-[#2DD4BF]/35 bg-[#0D3B38] dark:bg-[#0D3B38] hover:bg-[#134E4A] dark:hover:bg-[#0D3B38]/80 px-3 py-1.5 text-xs font-bold text-white dark:text-[#2DD4BF] transition shadow-sm dark:shadow-none" title="Cài đặt Google Gemini AI Key">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#2DD4BF]"></i>
+            <span class="hidden sm:inline">Cài đặt AI</span>
+          </button>
+
+          <!-- Nút Quay lại Làm việc -->
+          <button type="button" data-act="switch-main-view" data-view="workspace" class="flex items-center gap-1 rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC] dark:bg-[#141D1B] px-2.5 py-1.5 text-xs font-semibold text-[#0D3B38] dark:text-[#94A3B8] hover:text-[#0D3B38] dark:hover:text-[#F8FAFC] transition" title="Quay về không gian Làm việc (Esc)">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span class="hidden md:inline">Làm việc</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB SWITCHER (TỔNG QUAN · NHỊP ĐỘ & THÓI QUEN · CỐ VẤN AI · TU LUYỆN) -->
+      <div class="flex items-center justify-between border-b border-[#DCE5E2] dark:border-[#2A3B38] pb-2">
+        <div class="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-[#E6F0EC] dark:bg-[#141D1B] border border-[#DCE5E2] dark:border-[#2A3B38] text-xs font-semibold">
+          <button id="tab-btn-overview" type="button" data-stats-tab="overview" class="stats-tab-btn flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition text-[#0D3B38] bg-[#FFFFFF] border-b-2 border-[#2DD4BF] shadow-sm dark:bg-[#2DD4BF] dark:text-[#121817] dark:border-b-0 font-bold dark:shadow-none">
+            <i data-lucide="layout-dashboard" class="stats-tab-icon w-3.5 h-3.5 text-[#0F766E] dark:text-[#121817]"></i>
+            <span>Tổng quan</span>
+            <kbd class="stats-tab-kbd hidden sm:inline-block text-[10px] font-mono px-1 rounded bg-[#E6F0EC] text-[#0D3B38] dark:bg-[#121817]/15 dark:text-[#121817]">1</kbd>
+          </button>
+          <button id="tab-btn-velocity" type="button" data-stats-tab="velocity" class="stats-tab-btn flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition text-[#52605D] hover:text-[#0D3B38] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]">
+            <i data-lucide="activity" class="stats-tab-icon w-3.5 h-3.5 text-[#0F766E] dark:text-[#2DD4BF]"></i>
+            <span>Nhịp độ & Thói quen</span>
+            <kbd class="stats-tab-kbd hidden sm:inline-block text-[10px] font-mono px-1 rounded bg-[#FFFFFF] text-[#52605D] dark:bg-[#1A2422] dark:text-[#94A3B8]">2</kbd>
+          </button>
+          <button id="tab-btn-ai" type="button" data-stats-tab="ai" class="stats-tab-btn flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition text-[#52605D] hover:text-[#0D3B38] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]">
+            <i data-lucide="sparkles" class="stats-tab-icon w-3.5 h-3.5 text-[#B45309] dark:text-[#FBBF24]"></i>
+            <span>Cố vấn AI</span>
+            <kbd class="stats-tab-kbd hidden sm:inline-block text-[10px] font-mono px-1 rounded bg-[#FFFFFF] text-[#52605D] dark:bg-[#1A2422] dark:text-[#94A3B8]">3</kbd>
+          </button>
+          <button id="tab-btn-cultivation" type="button" data-stats-tab="cultivation" class="stats-tab-btn flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition text-[#52605D] hover:text-[#0D3B38] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]">
+            <i data-lucide="compass" class="stats-tab-icon w-3.5 h-3.5 text-[#0F766E] dark:text-[#FBBF24]"></i>
+            <span>Tu Luyện</span>
+            <kbd class="stats-tab-kbd hidden sm:inline-block text-[10px] font-mono px-1 rounded bg-[#FFFFFF] text-[#52605D] dark:bg-[#1A2422] dark:text-[#94A3B8]">4</kbd>
+          </button>
+        </div>
+        <div class="hidden md:flex items-center gap-2 text-[11px] text-[#52605D] dark:text-[#52605D] font-mono">
+          <span>Bấm phím <kbd class="kbd-shortcut">1</kbd> <kbd class="kbd-shortcut">2</kbd> <kbd class="kbd-shortcut">3</kbd> <kbd class="kbd-shortcut">4</kbd> để chuyển tab</span>
+        </div>
+      </div>
+
+      <!-- TAB 1: TỔNG QUAN (OVERVIEW) -->
+      <div id="stats-pane-overview" class="stats-tab-pane space-y-5">
+
+        <!-- 1. TOP 4 KPI CARDS -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+
+          <!-- Thẻ 1: Thời gian tập trung (Focus Time) -->
+          <div class="task-card flex flex-col justify-between p-5 border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] rounded-2xl shadow-sm dark:shadow-none dark:hover:border-[#2DD4BF]/40 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8]">Thời gian đã bấm giờ</span>
+              <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-[#E6F0EC] text-[#0D3B38] dark:bg-[#0D3B38] dark:text-[#2DD4BF]">
+                <i data-lucide="clock" class="w-4 h-4"></i>
+              </span>
+            </div>
+            <div class="mt-3">
+              <div class="flex items-baseline gap-2">
+                <h3 id="kpi-actual-time" class="text-3xl font-extrabold text-[#0D3B38] dark:text-[#F8FAFC] font-mono tracking-[-0.02em] tabular-nums">0h 00m</h3>
+              </div>
+              <div class="mt-1.5 flex items-center justify-between text-xs text-[#52605D] dark:text-[#94A3B8] font-mono tabular-nums">
+                <span>Kế hoạch: <b id="kpi-planned-time" class="text-[#0D3B38] dark:text-[#F8FAFC]">0h 00m</b></span>
+                <span id="kpi-time-ratio-badge" class="font-bold uppercase tracking-[0.05em] text-[#0D3B38] dark:text-[#2DD4BF] bg-[#E6F0EC] dark:bg-[#0D3B38] border border-[#2DD4BF]/60 dark:border-[#2A3B38] px-2 py-0.5 rounded-md text-[11px]">--</span>
+              </div>
+              <!-- Hidden backward-compatibility elements -->
+              <span id="kpi-est-time" class="hidden">0h 00m</span>
+              <span id="kpi-time-diff-badge" class="hidden"></span>
+            </div>
+          </div>
+
+          <!-- Thẻ 2: Hoàn thành Nhiệm vụ (Task Completion) -->
+          <div class="task-card flex flex-col justify-between p-5 border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] rounded-2xl shadow-sm dark:shadow-none dark:hover:border-[#2DD4BF]/40 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8]">Hoàn thành nhiệm vụ</span>
+              <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-[#E6F0EC] text-[#0D3B38] dark:bg-[#0D3B38] dark:text-[#2DD4BF]">
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-[#0F766E] dark:text-current"></i>
+              </span>
+            </div>
+            <div class="mt-3">
+              <div class="flex items-baseline justify-between font-mono tabular-nums">
+                <h3 id="kpi-tasks-done" class="text-3xl font-extrabold text-[#0D3B38] dark:text-[#F8FAFC] tracking-[-0.02em]">0/0</h3>
+                <span id="kpi-tasks-pct" class="text-xs font-bold text-[#0F766E] dark:text-[#2DD4BF]">0%</span>
+              </div>
+              <div class="mt-2 h-1.5 w-full rounded-full bg-[#E6F0EC] dark:bg-[#141D1B] overflow-hidden">
+                <div id="kpi-tasks-progress" class="h-full rounded-full bg-[#2DD4BF] dark:from-[#2DD4BF] dark:to-[#14B8A6] transition-all duration-300" style="width: 0%"></div>
+              </div>
+              <p id="kpi-tasks-subline" class="mt-1.5 text-[11px] text-[#52605D] dark:text-[#94A3B8] font-mono">0 nhiệm vụ đang chờ</p>
+            </div>
+          </div>
+
+          <!-- Thẻ 3: Trọng tâm Nhiệm vụ Khó (HARD Focus) -->
+          <div class="task-card flex flex-col justify-between p-5 border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] rounded-2xl shadow-sm dark:shadow-none dark:hover:border-[#2DD4BF]/40 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8]">Nhiệm vụ khó (HARD)</span>
+              <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FEE2E2] text-[#E55353] dark:bg-[#F87171]/15 dark:text-[#F87171]">
+                <i data-lucide="flame" class="w-4 h-4"></i>
+              </span>
+            </div>
+            <div class="mt-3">
+              <div class="flex items-baseline justify-between font-mono tabular-nums">
+                <h3 id="kpi-must-count" class="text-3xl font-extrabold text-[#0D3B38] dark:text-[#F8FAFC] tracking-[-0.02em]">0/0</h3>
+                <span id="kpi-must-pct" class="text-xs font-bold text-[#E55353] dark:text-[#F87171]">0%</span>
+              </div>
+              <div class="mt-2 h-1.5 w-full rounded-full bg-[#E6F0EC] dark:bg-[#141D1B] overflow-hidden">
+                <div id="kpi-must-progress" class="h-full rounded-full bg-[#E55353] dark:bg-[#F87171] transition-all duration-300" style="width: 0%"></div>
+              </div>
+              <div class="mt-1.5 flex items-center justify-between text-[11px] text-[#52605D] dark:text-[#94A3B8] font-mono">
+                <span>Chuẩn 90′/bài</span>
+                <span id="kpi-must-badge" class="font-bold uppercase tracking-[0.05em] text-[#E55353] dark:text-[#F87171]">Ưu tiên cao</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Thẻ 4: Cột mốc & Kỳ thi (Milestones & Exams) -->
+          <div class="task-card flex flex-col justify-between p-5 border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] rounded-2xl shadow-sm dark:shadow-none dark:hover:border-[#2DD4BF]/40 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8]">Cột mốc & Kỳ thi</span>
+              <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309] dark:bg-[#FBBF24]/15 dark:text-[#FBBF24]">
+                <i data-lucide="award" class="w-4 h-4 text-[#FBBF24]"></i>
+              </span>
+            </div>
+            <div class="mt-3">
+              <div class="flex items-baseline justify-between font-mono tabular-nums">
+                <h3 id="kpi-milestones-done" class="text-3xl font-extrabold text-[#0D3B38] dark:text-[#F8FAFC] tracking-[-0.02em]">0/0</h3>
+                <span id="kpi-milestone-badge" class="rounded-md px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.05em] bg-[#FEF3C7] text-[#92400E] dark:bg-[#FBBF24]/15 dark:text-[#FBBF24] border border-[#FBBF24]/60 dark:border-[#FBBF24]/30">Mini-Goal</span>
+              </div>
+              <div class="mt-2 text-xs text-[#52605D] dark:text-[#94A3B8] truncate">
+                <span id="kpi-milestone-next" class="flex items-center gap-1">
+                  <i data-lucide="graduation-cap" class="w-3.5 h-3.5 text-[#FBBF24] shrink-0"></i>
+                  <span>Chưa có kỳ thi</span>
+                </span>
+              </div>
+              <!-- Backward-compat hidden elements -->
+              <span id="kpi-score" class="hidden">100</span>
+              <span id="kpi-score-badge" class="hidden"></span>
+              <span id="kpi-accuracy-pct" class="hidden">100%</span>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- 2. QUỸ ĐẠO VỀ ĐÍCH & TIẾN ĐỘ TÍCH LŨY (BURNUP TRAJECTORY) -->
+        <section class="rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-5 sm:p-6 shadow-sm dark:shadow-none">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE5E2] dark:border-[#2A3B38] pb-3 mb-4">
+            <div>
+              <h2 class="text-sm font-bold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC] flex items-center gap-1.5">
+                <i data-lucide="trending-up" class="w-4 h-4 text-[#0F766E] dark:text-[#2DD4BF]"></i>
+                <span>Quỹ đạo Về đích & Tiến độ Tích lũy</span>
+              </h2>
+              <p class="text-xs font-medium text-[#52605D] dark:text-[#94A3B8] mt-0.5">So sánh tiến độ thực tế tích lũy vs lộ trình chuẩn lý tưởng đến cuối tháng</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="trajectory-status-badge" class="text-[11px] font-bold uppercase tracking-[0.05em] text-[#0D3B38] dark:text-[#2DD4BF] bg-[#E6F0EC] dark:bg-[#0D3B38] border border-[#2DD4BF]/60 dark:border-[#2A3B38] px-2.5 py-0.5 rounded-lg flex items-center gap-1">
+                --
+              </span>
+              <span id="trajectory-delta-badge" class="font-mono text-xs font-semibold text-[#52605D] dark:text-[#94A3B8] bg-[#E6F0EC] dark:bg-[#141D1B] border border-[#DCE5E2] dark:border-[#2A3B38] px-2.5 py-0.5 rounded-lg">
+                --
+              </span>
+            </div>
+          </div>
+          <div class="relative h-[260px] w-full">
+            <canvas id="chart-burnup-trajectory"></canvas>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-[#DCE5E2] dark:border-[#2A3B38] flex flex-wrap items-center justify-between text-[11px] text-[#52605D] dark:text-[#94A3B8] gap-2">
+            <div class="flex items-center gap-3">
+              <span class="inline-flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-[#0D3B38] dark:bg-[#2DD4BF]"></span> Đã đạt được</span>
+              <span class="inline-flex items-center gap-1.5 font-medium"><span class="w-2.5 h-0.5 border-t border-dashed border-[#D97706] dark:border-[#FBBF24]"></span> Dự phóng xu hướng</span>
+              <span class="inline-flex items-center gap-1.5 font-medium"><span class="w-2.5 h-0.5 border-t border-dashed border-[#94A3B8] dark:border-[#52605D]"></span> Lộ trình chuẩn</span>
+            </div>
+            <span id="trajectory-summary-text" class="font-mono text-[#52605D] dark:text-[#94A3B8] font-medium">--</span>
+          </div>
+        </section>
+
+        <!-- 3. CHI TIẾT TỪNG MỤC TIÊU & BƯỚC HỌC (DRILL-DOWN MATRIX) -->
+        <section class="rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-5 sm:p-6 shadow-sm dark:shadow-none space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE5E2] dark:border-[#2A3B38] pb-3">
+            <div>
+              <h2 class="text-sm font-bold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC] flex items-center gap-1.5">
+                <i data-lucide="layers" class="w-4 h-4 text-[#0F766E] dark:text-[#2DD4BF]"></i>
+                <span>Chi tiết từng Mục tiêu & Bước học</span>
+              </h2>
+              <p class="text-xs font-medium text-[#52605D] dark:text-[#94A3B8] mt-0.5">Bấm vào mục tiêu để mở rộng danh sách các bước và kiểm tra thời gian học tập</p>
+            </div>
+            <span id="table-summary-tag" class="text-[11px] font-bold uppercase tracking-[0.05em] text-[#0D3B38] dark:text-[#2DD4BF] bg-[#E6F0EC] dark:bg-[#0D3B38] border border-[#2DD4BF]/60 dark:border-[#2A3B38] px-2.5 py-1 rounded-lg">Đang tính toán...</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="border-b border-[#DCE5E2] dark:border-[#2A3B38] text-[11px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8]">
+                  <th class="py-3 px-3">Mục tiêu (Bấm để xem các bước)</th>
+                  <th class="py-3 px-3 text-center">Số bước</th>
+                  <th class="py-3 px-3 text-center">Tiến độ (%)</th>
+                  <th class="py-3 px-3 text-right">Kế hoạch</th>
+                  <th class="py-3 px-3 text-right">Thực tế đã học</th>
+                  <th class="py-3 px-3 text-center">Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody id="stats-table-body" class="divide-y divide-[#DCE5E2] dark:divide-[#2A3B38]">
+                <!-- Rendered by js/stats.js -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- TAB 2: NHỊP ĐỘ & THÓI QUEN (VELOCITY & RHYTHM) -->
+      <div id="stats-pane-velocity" class="stats-tab-pane space-y-5 hidden">
+
+        <!-- 1. DỰ BÁO TIẾN ĐỘ & VẬN TỐC (3 FORECAST CARDS) -->
+        <section class="rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-5 sm:p-6 shadow-sm dark:shadow-none space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE5E2] dark:border-[#2A3B38] pb-3">
+            <div class="flex items-center gap-2.5">
+              <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-[#E6F0EC] text-[#0D3B38] dark:bg-[#0D3B38] dark:text-[#2DD4BF]">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+              </span>
+              <div>
+                <h2 class="text-sm font-bold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC]">Góc nhìn Thông minh & Dự báo Tiến độ</h2>
+                <p class="text-xs font-medium text-[#52605D] dark:text-[#94A3B8]">Phân tích nhịp độ hiện tại để gợi ý điều chỉnh kế hoạch tối ưu</p>
+              </div>
+            </div>
+            <span id="forecast-status-pill" class="rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.05em]">Đang phân tích...</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+            <!-- Khối 1: Dự báo Ngày về đích -->
+            <div class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC]/70 dark:bg-[#141D1B] p-4 space-y-2">
+              <div class="flex items-center justify-between text-[11px] text-[#52605D] dark:text-[#94A3B8] font-bold uppercase tracking-[0.05em]">
+                <span>Dự kiến về đích</span>
+                <i data-lucide="calendar-check" class="w-4 h-4 text-[#0F766E] dark:text-[#2DD4BF]"></i>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <h4 id="fc-completion-date" class="text-xl font-extrabold text-[#0D3B38] dark:text-[#F8FAFC] font-mono tabular-nums">--</h4>
+                <span id="fc-diff-days-badge" class="rounded-md px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.05em]">--</span>
+              </div>
+              <p id="fc-velocity-text" class="text-xs text-[#52605D] dark:text-[#94A3B8] font-mono">Vận tốc thực tế: 0′/ngày</p>
+            </div>
+
+            <!-- Khối 2: Tải công việc cần duy trì -->
+            <div class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC]/70 dark:bg-[#141D1B] p-4 space-y-2">
+              <div class="flex items-center justify-between text-[11px] text-[#52605D] dark:text-[#94A3B8] font-bold uppercase tracking-[0.05em]">
+                <span>Khối lượng cần duy trì</span>
+                <i data-lucide="activity" class="w-4 h-4 text-[#0F766E] dark:text-[#2DD4BF]"></i>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <h4 id="fc-required-pace" class="text-xl font-extrabold text-[#0D3B38] dark:text-[#F8FAFC] font-mono tabular-nums">--</h4>
+                <span class="text-xs text-[#52605D] dark:text-[#94A3B8] font-medium">/ ngày</span>
+              </div>
+              <p id="fc-workload-feasibility" class="text-xs text-[#0F766E] dark:text-[#2DD4BF] font-semibold">Khối lượng khả thi</p>
+            </div>
+
+            <!-- Khối 3: Độ tập trung & Xu hướng -->
+            <div class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC]/70 dark:bg-[#141D1B] p-4 space-y-2">
+              <div class="flex items-center justify-between text-[11px] text-[#52605D] dark:text-[#94A3B8] font-bold uppercase tracking-[0.05em]">
+                <span>Độ tập trung & Xu hướng</span>
+                <i data-lucide="crosshair" class="w-4 h-4 text-[#FBBF24]"></i>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <h4 id="fc-bias-text" class="text-xl font-extrabold text-[#0D3B38] dark:text-[#F8FAFC] font-mono tabular-nums">--</h4>
+                <span id="fc-bias-badge" class="rounded-md px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.05em]">--</span>
+              </div>
+              <p id="fc-bias-subtext" class="text-xs text-[#52605D] dark:text-[#94A3B8] truncate">Tỷ lệ năng lượng dành cho mục tiêu cốt lõi</p>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- 2. NHỊP ĐỘ TẬP TRUNG HÀNG NGÀY (DAILY FOCUS VELOCITY & HEATMAP) -->
+        <section class="rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-5 sm:p-6 shadow-sm dark:shadow-none space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE5E2] dark:border-[#2A3B38] pb-3">
+            <div>
+              <h2 class="text-sm font-bold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC] flex items-center gap-2">
+                <i data-lucide="trending-up" class="w-4 h-4 text-[#0F766E] dark:text-[#2DD4BF]"></i>
+                <span>Nhịp độ Tập trung Hàng ngày</span>
+              </h2>
+              <p class="text-xs font-medium text-[#52605D] dark:text-[#94A3B8] mt-0.5">Thời gian bấm giờ từng ngày trong tháng kết hợp bản đồ nhiệt chuỗi học tập</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="velocity-streak-badge" class="font-mono text-[11px] font-bold uppercase tracking-[0.05em] text-[#FFFFFF] bg-[#0D3B38] dark:text-[#2DD4BF] dark:bg-[#0D3B38] border border-[#0D3B38] dark:border-[#2DD4BF]/35 px-2.5 py-1 rounded-lg flex items-center gap-1">
+                <i data-lucide="zap" class="w-3 h-3 text-[#FBBF24] fill-[#FBBF24]"></i> Streak: 0 ngày
+              </span>
+              <span id="velocity-avg-badge" class="font-mono text-xs font-semibold text-[#0D3B38] dark:text-[#94A3B8] bg-[#E6F0EC] dark:bg-[#141D1B] border border-[#DCE5E2] dark:border-[#2A3B38] px-2.5 py-1 rounded-lg">
+                TB: 0′/ngày
+              </span>
+              <span id="velocity-peak-badge" class="font-mono text-xs font-semibold text-[#0D3B38] dark:text-[#94A3B8] bg-[#E6F0EC] dark:bg-[#141D1B] border border-[#DCE5E2] dark:border-[#2A3B38] px-2.5 py-1 rounded-lg">
+                Đỉnh: 0′
+              </span>
+              <div class="flex rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC] dark:bg-[#141D1B] p-0.5 text-[11px] font-semibold shrink-0">
+                <button id="btn-vel-mode-both" type="button" data-vel-mode="both" class="rounded-lg px-2 py-1 transition bg-[#FFFFFF] text-[#0D3B38] border-b-2 border-[#2DD4BF] shadow-sm dark:bg-[#2DD4BF] dark:text-[#121817] dark:border-b-0 font-bold">Cả hai</button>
+                <button id="btn-vel-mode-bar" type="button" data-vel-mode="bar" class="rounded-lg px-2 py-1 transition text-[#52605D] hover:text-[#0D3B38] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]">Biểu đồ</button>
+                <button id="btn-vel-mode-heatmap" type="button" data-vel-mode="heatmap" class="rounded-lg px-2 py-1 transition text-[#52605D] hover:text-[#0D3B38] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]">Heatmap</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Daily Bar Chart -->
+          <div id="velocity-bar-wrap" class="relative h-[220px] w-full">
+            <canvas id="chart-daily-velocity"></canvas>
+          </div>
+
+          <!-- Activity & Streak Heatmap (Cài đặt chung trong Nhịp độ Tập trung Hàng ngày) -->
+          <div id="velocity-heatmap-wrap" class="pt-4 border-t border-[#DCE5E2] dark:border-[#2A3B38] space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-bold text-[#0D3B38] dark:text-[#F8FAFC] flex items-center gap-1.5">
+                  <i data-lucide="calendar-days" class="w-3.5 h-3.5 text-[#0F766E] dark:text-[#2DD4BF]"></i>
+                  <span>Bản đồ nhiệt Tập trung</span>
+                </span>
+                <div class="flex rounded-lg border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC] dark:bg-[#141D1B] p-0.5 text-[10px] font-semibold">
+                  <button id="btn-hm-range-6m" type="button" data-hm-range="6m" class="rounded-md px-2 py-0.5 transition text-[#52605D] hover:text-[#0D3B38] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]">6 tháng</button>
+                  <button id="btn-hm-range-12m" type="button" data-hm-range="12m" class="rounded-md px-2 py-0.5 transition bg-[#FFFFFF] text-[#0D3B38] shadow-sm dark:bg-[#2DD4BF] dark:text-[#121817] font-bold">12 tháng</button>
+                  <button id="btn-hm-range-year" type="button" data-hm-range="year" class="rounded-md px-2 py-0.5 transition text-[#52605D] hover:text-[#0D3B38] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]">Năm nay</button>
+                </div>
+              </div>
+              <span id="heatmap-summary-text" class="text-[11px] font-mono text-[#52605D] dark:text-[#94A3B8]">
+                0 ngày học · 0h 00m
+              </span>
+            </div>
+
+            <div id="heatmap-grid-scroll" class="overflow-x-auto px-1.5 py-1.5">
+              <div id="heatmap-grid-wrap" class="inline-block min-w-max select-none">
+                <!-- Rendered by js/stats.js -->
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[10px] text-[#52605D] dark:text-[#94A3B8]">
+              <div class="flex flex-wrap items-center gap-3">
+                <span class="inline-flex items-center gap-1" title="Ngày được Khiên bảo vệ chuỗi">
+                  <span class="inline-block w-2.5 h-2.5 rounded-[3px] hm-cell hm-frozen"></span>
+                  <span>Khiên giữ chuỗi</span>
+                </span>
+                <span class="inline-flex items-center gap-1" title="Ngày nghỉ cố định">
+                  <span class="inline-block w-2.5 h-2.5 rounded-[3px] hm-cell hm-rest"></span>
+                  <span>Ngày nghỉ</span>
+                </span>
+                <span class="inline-flex items-center gap-1">
+                  <span class="inline-block w-2.5 h-2.5 rounded-[3px] ring-2 ring-[#FBBF24]"></span>
+                  <span>Hôm nay</span>
+                </span>
+                <span class="hidden sm:inline text-[#94A3B8] dark:text-[#52605D]">· Bấm vào 1 ngày để xem công việc đã làm</span>
+              </div>
+
+              <div class="flex items-center gap-1 font-mono">
+                <span>Ít</span>
+                <span class="inline-block w-3 h-3 rounded-[3px] hm-cell hm-l0" title="0 phút"></span>
+                <span class="inline-block w-3 h-3 rounded-[3px] hm-cell hm-l1" title="1 – 29 phút"></span>
+                <span class="inline-block w-3 h-3 rounded-[3px] hm-cell hm-l2" title="30 – 59 phút"></span>
+                <span class="inline-block w-3 h-3 rounded-[3px] hm-cell hm-l3" title="60 – 119 phút"></span>
+                <span class="inline-block w-3 h-3 rounded-[3px] hm-cell hm-l4" title="≥ 120 phút"></span>
+                <span>Nhiều</span>
+              </div>
+            </div>
+
+            <div id="heatmap-day-detail" class="hidden rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC]/70 dark:bg-[#141D1B] p-3 space-y-2"></div>
+          </div>
+        </section>
+
+        <!-- 3. PHÂN BỔ TUẦN NÀY & NHỊP ĐỘ LỊCH SỬ (WEEKLY FOCUS & RHYTHM) -->
+        <section class="flex flex-col rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-5 sm:p-6 shadow-sm dark:shadow-none">
+          <div class="border-b border-[#DCE5E2] dark:border-[#2A3B38] pb-3 mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC] flex items-center gap-1.5">
+                <i id="subchart-icon" data-lucide="bar-chart-2" class="w-4 h-4 text-[#0F766E] dark:text-[#2DD4BF]"></i>
+                <span id="subchart-title">Nhịp độ Tập trung & So sánh Tuần</span>
+              </h2>
+              <p id="subchart-desc" class="text-[11px] font-medium text-[#52605D] dark:text-[#94A3B8] mt-0.5">Tuần hiện tại (T2 - CN) vs Xu hướng trung bình các tuần đã qua</p>
+            </div>
+
+            <!-- Toggle giữa So sánh song song, Tuần này và Nhịp độ Thứ trong tuần -->
+            <div class="flex rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC] dark:bg-[#141D1B] p-0.5 text-[11px] shrink-0 font-semibold">
+              <button id="btn-subchart-compare" type="button" class="rounded-lg px-2.5 py-1 transition bg-[#FFFFFF] text-[#0D3B38] border-b-2 border-[#2DD4BF] shadow-sm dark:bg-[#2DD4BF] dark:text-[#121817] dark:border-b-0 font-bold">So sánh</button>
+              <button id="btn-subchart-focus" type="button" class="rounded-lg px-2.5 py-1 transition text-[#52605D] hover:text-[#0D3B38] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]">Tuần này</button>
+              <button id="btn-subchart-dow" type="button" class="rounded-lg px-2.5 py-1 transition text-[#52605D] hover:text-[#0D3B38] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]">TB Lịch sử</button>
+            </div>
+          </div>
+
+          <!-- Khu vực hiển thị biểu đồ -->
+          <div class="relative h-[220px] w-full flex items-center justify-center">
+            <canvas id="chart-sub-metric"></canvas>
+
+            <div id="subchart-empty-state" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-4">
+              <span class="text-[#94A3B8] dark:text-[#52605D] mb-1 flex items-center justify-center"><i data-lucide="clock" class="w-6 h-6"></i></span>
+              <p class="text-xs font-bold text-[#0D3B38] dark:text-[#F8FAFC]">Chưa có thời gian ghi nhận</p>
+              <p class="text-[11px] text-[#52605D] dark:text-[#94A3B8] mt-0.5">Bắt đầu bấm giờ để theo dõi nhịp điệu và phân bổ tập trung theo tuần.</p>
+            </div>
+          </div>
+
+          <!-- Thẻ so sánh song song 2 phần cạnh nhau -->
+          <div class="mt-3 pt-3 border-t border-[#DCE5E2] dark:border-[#2A3B38] grid grid-cols-2 gap-3 text-[11px]">
+            <div id="subchart-card-thisweek" class="rounded-xl border border-[#2DD4BF]/60 dark:border-[#2DD4BF]/30 bg-[#E6F0EC]/80 dark:bg-[#0D3B38]/60 p-3 space-y-1">
+              <div class="flex items-center justify-between text-xs font-bold text-[#0D3B38] dark:text-[#2DD4BF]">
+                <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#0D3B38] dark:bg-[#2DD4BF]"></span> Tuần hiện tại</span>
+                <span id="subchart-thisweek-total" class="font-mono font-bold text-[#0D3B38] dark:text-[#F8FAFC]">0h 00m</span>
+              </div>
+              <div id="subchart-thisweek-peak" class="text-[11px] text-[#52605D] dark:text-[#94A3B8] truncate">Đỉnh: Chưa có dữ liệu</div>
+            </div>
+
+            <div id="subchart-card-history" class="rounded-xl border border-[#FBBF24]/60 dark:border-[#FBBF24]/30 bg-[#FEF3C7]/60 dark:bg-[#141D1B] p-3 space-y-1">
+              <div class="flex items-center justify-between text-xs font-bold text-[#92400E] dark:text-[#FBBF24]">
+                <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#FBBF24]"></span> TB các tuần trước</span>
+                <span id="subchart-hist-total" class="font-mono font-bold text-[#0D3B38] dark:text-[#F8FAFC]">0h 00m/tuần</span>
+              </div>
+              <div id="subchart-hist-peak" class="text-[11px] text-[#52605D] dark:text-[#94A3B8] truncate">Đỉnh: Chưa có dữ liệu</div>
+            </div>
+          </div>
+
+          <!-- Chân thẻ: Thống kê nhanh & Insights phụ -->
+          <div id="subchart-footer" class="mt-2.5 pt-2 border-t border-dashed border-[#DCE5E2] dark:border-[#2A3B38] text-[11px] text-[#52605D] dark:text-[#94A3B8] flex flex-wrap items-center justify-between gap-1">
+            <span id="subchart-footer-left">--</span>
+            <span id="subchart-footer-right" class="font-mono font-semibold text-[#0D3B38] dark:text-[#F8FAFC]">--</span>
+          </div>
+
+          <!-- Hidden compatibility canvases for any legacy references -->
+          <div class="hidden">
+            <canvas id="chart-energy-balance"></canvas>
+            <canvas id="chart-weekly-rhythm"></canvas>
+            <canvas id="chart-goals-time"></canvas>
+            <canvas id="chart-priority-doughnut"></canvas>
+            <canvas id="chart-goals-progress"></canvas>
+            <button id="btn-prio-actual" type="button"></button>
+            <button id="btn-prio-est" type="button"></button>
+            <p id="priority-chart-desc"></p>
+            <div id="priority-empty-state"></div>
+          </div>
+        </section>
+
+        <!-- 4. MA TRẬN & CHUỖI THÓI QUEN HẰNG NGÀY (30-DAY HABITS MATRIX) -->
+        <section id="stats-habits-section" class="rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-5 sm:p-6 shadow-sm dark:shadow-none space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE5E2] dark:border-[#2A3B38] pb-3">
+            <div>
+              <h2 class="text-sm font-bold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC] flex items-center gap-2">
+                <i data-lucide="repeat" class="w-4 h-4 text-[#0F766E] dark:text-[#2DD4BF]"></i>
+                <span>Chuỗi & Ma trận Thói quen 30 Ngày</span>
+              </h2>
+              <p class="text-xs font-medium text-[#52605D] dark:text-[#94A3B8] mt-0.5">Theo dõi độ đều đặn từng thói quen hằng ngày và thời gian tập trung tích lũy</p>
+            </div>
+            <span id="stats-habits-summary-badge" class="rounded-full bg-[#E6F0EC] text-[#0D3B38] dark:bg-[#0D3B38] dark:text-[#2DD4BF] border border-[#2DD4BF]/50 dark:border-[#2A3B38] px-2.5 py-1 text-[11px] font-mono font-bold">0 thói quen</span>
+          </div>
+
+          <div id="stats-habits-list" class="space-y-3"></div>
+        </section>
+
+      </div>
+
+      <!-- TAB 3: CỐ VẤN AI (AI ADVISOR) -->
+      <div id="stats-pane-ai" class="stats-tab-pane space-y-5 hidden">
+
+        <!-- KHỐI AI CỐ VẤN: ĐÁNH GIÁ CHIẾN LƯỢC & GỢI Ý CÁC LỰA CHỌN CẢI TIẾN -->
+        <section id="ai-advisor-panel" class="rounded-2xl border border-[#DCE5E2] dark:border-[#2DD4BF]/35 bg-[#FFFFFF] dark:bg-gradient-to-br dark:from-[#0D3B38] dark:via-[#0D3B38]/95 dark:to-[#1A2422] p-5 sm:p-6 shadow-sm dark:shadow-none space-y-4">
+          <!-- Header Banner của AI Advisor (Deep Teal #0D3B38 trong Light Mode) -->
+          <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#0D3B38] dark:bg-transparent p-4 dark:p-0 dark:border-b dark:border-[#2A3B38] dark:pb-3.5 text-white">
+            <div class="flex items-center gap-3">
+              <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2DD4BF] text-[#0D3B38] dark:bg-[#2DD4BF] dark:text-[#121817] shrink-0">
+                <i data-lucide="bot" class="w-4 h-4"></i>
+              </span>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 class="text-sm font-bold tracking-[-0.02em] text-white dark:text-[#F8FAFC]">Trợ lý AI Đánh giá Chiến lược & Dự báo Quỹ đạo</h2>
+                  <span id="ai-model-badge" class="rounded-md bg-[#121817]/40 text-[#2DD4BF] border border-[#2DD4BF]/40 px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.05em]">Gemini AI</span>
+                </div>
+                <p class="text-xs font-medium text-[#E6F0EC] dark:text-[#94A3B8]">Phân tích đa chiều dữ liệu, mô phỏng quỹ đạo linh hoạt và lập kế hoạch tác chiến 3 ngày tới</p>
+              </div>
+            </div>
+
+            <!-- Action Buttons: Analyze / Settings -->
+            <div class="flex items-center gap-2">
+              <span id="ai-last-analyzed" class="text-[11px] font-mono text-[#E6F0EC] dark:text-[#94A3B8] hidden sm:inline"></span>
+              <button id="btn-trigger-ai-analysis" type="button" class="inline-flex items-center gap-1.5 rounded-xl bg-[#2DD4BF] hover:bg-[#5EEAD4] text-[#0D3B38] dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#121817] px-3.5 py-2 text-xs font-bold transition shadow-sm dark:shadow-none">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                <span id="btn-trigger-ai-text">Phân tích bằng AI</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Dynamic Content Container -->
+          <div id="ai-advisor-content" class="space-y-4">
+            <!-- Sẽ được stats.js render tự động -->
+          </div>
+        </section>
+
+      </div>
+
+      <!-- TAB 4: TU LUYỆN (CULTIVATION ANALYTICS) -->
+      <div id="stats-pane-cultivation" class="stats-tab-pane space-y-5 hidden">
+
+        <!-- 1. HỒ SƠ CẢNH GIỚI & LỘ TRÌNH CỬU TRỌNG THIÊN -->
+        <section class="rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-5 sm:p-6 shadow-sm dark:shadow-none space-y-5">
+          <div class="flex flex-wrap items-start justify-between gap-4 border-b border-[#DCE5E2] dark:border-[#2A3B38] pb-4">
+            <div class="flex items-center gap-4 min-w-0">
+              <div id="stats-cult-emblem" class="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC]/70 dark:bg-[#141D1B]"></div>
+              <div class="min-w-0 space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h2 id="stats-cult-realm-name" class="text-xl font-extrabold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC]">Luyện Khí</h2>
+                  <span id="stats-cult-substage" class="rounded-md border px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.05em] bg-[#E6F0EC] text-[#0D3B38] dark:bg-[#0D3B38] dark:text-[#2DD4BF] border-[#2DD4BF]/50">Tầng 1</span>
+                  <span id="stats-cult-bottleneck-pill" class="hidden rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.04em] bg-[#FEF3C7] text-[#92400E] dark:bg-[#FBBF24]/15 dark:text-[#FBBF24] border border-[#FBBF24]/60">Bình cảnh · Chờ Độ Kiếp</span>
+                </div>
+                <p id="stats-cult-tagline" class="text-xs font-medium text-[#52605D] dark:text-[#94A3B8]">Tích tụ linh khí khởi đầu con đường tu đạo</p>
+                <div class="flex flex-wrap items-center gap-3 pt-1 text-xs font-mono tabular-nums">
+                  <span class="font-bold text-[#0D3B38] dark:text-[#2DD4BF]">Tổng: <b id="stats-cult-total-xp">0</b> Tu Vi</span>
+                  <span class="text-[#94A3B8] dark:text-[#52605D]">•</span>
+                  <span class="text-[#0F766E] dark:text-[#5EEAD4] font-semibold">Hôm nay: <b id="stats-cult-today-xp">+0</b></span>
+                  <span class="text-[#94A3B8] dark:text-[#52605D]">•</span>
+                  <span class="text-[#52605D] dark:text-[#94A3B8]">Streak <b id="stats-cult-streak-mul" class="text-[#0D3B38] dark:text-[#F8FAFC]">×1.0</b></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3 Chỉ số điều kiện Đột phá -->
+            <div class="grid grid-cols-3 gap-2.5 shrink-0 w-full lg:w-auto">
+              <div class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#141D1B] px-3 py-2 text-center">
+                <div class="text-[10px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8]">Mục tiêu xong</div>
+                <div id="stats-cult-goals-count" class="text-lg font-extrabold font-mono tabular-nums text-[#0D3B38] dark:text-[#2DD4BF]">0</div>
+              </div>
+              <div class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#141D1B] px-3 py-2 text-center">
+                <div class="text-[10px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B38]">Task HARD</div>
+                <div id="stats-cult-hard-count" class="text-lg font-extrabold font-mono tabular-nums text-[#0D3B38] dark:text-[#F8FAFC]">0</div>
+              </div>
+              <div class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#141D1B] px-3 py-2 text-center">
+                <div class="text-[10px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B38]">Kỷ lục Streak</div>
+                <div id="stats-cult-best-streak" class="text-lg font-extrabold font-mono tabular-nums text-[#B45309] dark:text-[#FBBF24]">0d</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Thanh Linh khí + Điều kiện Đột phá kế tiếp -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div class="lg:col-span-7 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span id="stats-cult-next-label" class="font-bold text-[#0D3B38] dark:text-[#F8FAFC]">Tiến độ cảnh giới</span>
+                <span id="stats-cult-progress-text" class="font-mono font-bold tabular-nums text-[#52605D] dark:text-[#94A3B8]">0 / 1.000 Tu Vi (0%)</span>
+              </div>
+              <div class="h-3 w-full rounded-full bg-[#E6F0EC] dark:bg-[#141D1B] border border-[#DCE5E2] dark:border-[#2A3B38] overflow-hidden">
+                <div id="stats-cult-progress-bar" class="h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+              </div>
+              <p class="text-[11px] text-[#52605D] dark:text-[#94A3B8]">
+                Quy tắc nhận Tu Vi: Bế quan <b class="text-[#0D3B38] dark:text-[#F8FAFC]">+2/phút</b> mục tiêu (<b class="text-[#0D3B38] dark:text-[#F8FAFC]">+1/phút</b> tự do, tối đa 960/ngày) · Task Easy/Med/Hard <b class="text-[#0D3B38] dark:text-[#F8FAFC]">+15/+35/+70</b> · Cột mốc <b class="text-[#0D3B38] dark:text-[#F8FAFC]">×1.5</b> · Về đích Mục tiêu <b class="text-[#0D3B38] dark:text-[#F8FAFC]">+275..500</b> (đúng hạn 100%, trễ 70%).
+              </p>
+            </div>
+            <div id="stats-cult-breakthrough-box" class="lg:col-span-5 rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#141D1B] p-3 space-y-1.5 text-xs">
+              <!-- Populated by stats.js -->
+            </div>
+          </div>
+
+          <!-- Lộ trình 9 Đại Cảnh Giới -->
+          <div class="space-y-2 pt-1">
+            <div class="text-[11px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8]">Hành trình Cửu Trọng Thiên</div>
+            <div id="stats-cult-realms-track" class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2"></div>
+          </div>
+        </section>
+
+        <!-- 2. PHÂN BỔ NGUỒN TU VI & BIỂU ĐỒ TU VI HÀNG NGÀY -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Left: Nguồn Tu Vi (Doughnut + Breakdown) -->
+          <div class="lg:col-span-5 rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-5 shadow-sm dark:shadow-none flex flex-col justify-between space-y-4">
+            <div class="flex items-center justify-between gap-2 border-b border-[#DCE5E2] dark:border-[#2A3B38] pb-3">
+              <div>
+                <h3 class="text-sm font-bold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC]">Cơ cấu Nguồn Tu Vi</h3>
+                <p class="text-xs font-medium text-[#52605D] dark:text-[#94A3B8]">Tỷ trọng từ Bế quan, Task & Về đích Mục tiêu</p>
+              </div>
+              <span id="stats-cult-scope-badge" class="rounded-md bg-[#E6F0EC] text-[#0D3B38] dark:bg-[#0D3B38] dark:text-[#2DD4BF] border border-[#2DD4BF]/50 dark:border-[#2A3B38] px-2 py-0.5 text-[11px] font-bold font-mono">--</span>
+            </div>
+
+            <div class="relative h-[190px] w-full flex items-center justify-center">
+              <canvas id="chart-cultivation-sources"></canvas>
+              <div id="stats-cult-sources-empty" class="hidden absolute inset-0 flex items-center justify-center text-xs text-[#52605D] dark:text-[#94A3B8]">
+                Chưa có Tu Vi trong phạm vi lọc này
+              </div>
+            </div>
+
+            <div id="stats-cult-sources-list" class="grid grid-cols-3 gap-2 text-center text-xs"></div>
+          </div>
+
+          <!-- Right: Tu Vi Tích lũy theo Ngày / Tháng -->
+          <div class="lg:col-span-7 rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-5 shadow-sm dark:shadow-none flex flex-col justify-between space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE5E2] dark:border-[#2A3B38] pb-3">
+              <div>
+                <h3 id="stats-cult-timeline-title" class="text-sm font-bold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC]">Nhịp độ Tu Vi Hàng ngày</h3>
+                <p id="stats-cult-timeline-desc" class="text-xs font-medium text-[#52605D] dark:text-[#94A3B8]">Tách riêng Tu Vi Bế quan (Timer) và Tu Vi Hoàn thành (Task / Mục tiêu)</p>
+              </div>
+              <span id="stats-cult-timeline-badge" class="rounded-md bg-[#E6F0EC] text-[#0D3B38] dark:bg-[#0D3B38] dark:text-[#2DD4BF] border border-[#2DD4BF]/50 dark:border-[#2A3B38] px-2.5 py-0.5 text-[11px] font-bold font-mono">--</span>
+            </div>
+
+            <div class="relative h-[220px] w-full">
+              <canvas id="chart-cultivation-timeline"></canvas>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between text-[11px] text-[#52605D] dark:text-[#94A3B8] border-t border-[#DCE5E2] dark:border-[#2A3B38] pt-2.5 gap-2">
+              <div class="flex items-center gap-3">
+                <span class="inline-flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-sm bg-[#0D3B38] dark:bg-[#2DD4BF]"></span> Bế quan (Timer)</span>
+                <span class="inline-flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-sm bg-[#D97706] dark:bg-[#FBBF24]"></span> Hoàn thành Task & Mục tiêu</span>
+              </div>
+              <span id="stats-cult-timeline-summary" class="font-mono font-medium">--</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. THÍ LUYỆN TÔNG MÔN & LỊCH SỬ CÁC THÁNG -->
+        <section class="rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-5 sm:p-6 shadow-sm dark:shadow-none space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE5E2] dark:border-[#2A3B38] pb-3">
+            <div>
+              <h3 class="text-sm font-bold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC]">Thí Luyện Tông Môn & Hồ Sơ Các Tháng</h3>
+              <p class="text-xs font-medium text-[#52605D] dark:text-[#94A3B8]">Tổng kết Công huân và danh hiệu đạt được theo từng tháng</p>
+            </div>
+            <span id="stats-cult-trial-active-badge" class="rounded-lg border px-2.5 py-1 text-xs font-bold bg-[#E6F0EC] text-[#0D3B38] dark:bg-[#0D3B38] dark:text-[#2DD4BF] border-[#2DD4BF]/50">--</span>
+          </div>
+
+          <div id="stats-cult-trial-progress" class="space-y-2"></div>
+
+          <div id="stats-cult-trial-history" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1"></div>
+        </section>
+
+      </div>
+
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="mt-auto border-t border-[#DCE5E2] dark:border-[#2A3B38] py-3 px-4 text-center text-xs text-[#52605D] dark:text-[#94A3B8]">
+      <div class="mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-[#0D3B38] dark:text-[#F8FAFC]">Vườn Eden</span>
+          <span class="text-[#94A3B8] dark:text-[#52605D]">•</span>
+          <span id="footer-subtitle" class="dark:text-[#94A3B8]">Tập trung & Lộ trình</span>
+        </div>
+        <div id="footer-workspace-hints" class="flex items-center gap-3">
+          <button data-act="open-palette" class="hover:text-[#0D3B38] dark:hover:text-[#2DD4BF] transition flex items-center gap-1 text-[#52605D] dark:text-[#94A3B8]">
+            <kbd class="kbd-shortcut font-mono text-[10px]">Ctrl+K</kbd> <span>Lệnh</span>
+          </button>
+          <button data-act="open-shortcuts-help" class="hover:text-[#0D3B38] dark:hover:text-[#F8FAFC] transition flex items-center gap-1 text-[#52605D] dark:text-[#94A3B8]" title="Tra cứu phím tắt (?)">
+            <kbd class="kbd-shortcut font-mono text-[10px]">?</kbd> <span>Phím tắt</span>
+          </button>
+        </div>
+        <div id="footer-stats-hints" class="hidden flex items-center gap-3">
+          <span class="inline-flex items-center gap-1"><kbd class="kbd-shortcut">1</kbd> <kbd class="kbd-shortcut">2</kbd> <kbd class="kbd-shortcut">3</kbd> <kbd class="kbd-shortcut">4</kbd> Chuyển tab</span>
+          <span class="inline-flex items-center gap-1"><kbd class="kbd-shortcut">R</kbd> Tải lại</span>
+          <span class="inline-flex items-center gap-1"><kbd class="kbd-shortcut">Esc</kbd> Về Làm việc</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==========================================================================
+       MODALS SECTION
+       ========================================================================== -->
+
+  <!-- 1. MODAL STEPPER VIEW CHO MỤC TIÊU -->
+  <div id="modal-stepper" class="fixed inset-0 z-30 hidden items-center justify-center bg-[#0D3B38]/35 dark:bg-[#0B0F0E]/75 backdrop-blur-md p-3 sm:p-6 overflow-y-auto modal-backdrop opacity-0">
+    <div class="modal-box w-full max-w-6xl rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] shadow-md dark:shadow-none transition-all transform duration-150 scale-95 opacity-0 my-auto max-h-[90vh] flex flex-col">
+
+      <!-- Header -->
+      <div class="p-4 sm:p-5 border-b border-[#DCE5E2] dark:border-[#2A3B38] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0 rounded-t-2xl">
+        <div class="flex items-center gap-3">
+          <div id="st-goal-color-badge" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white font-bold text-lg">
+            <i data-lucide="target" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-[0.05em] text-[#0D3B38] dark:text-[#2DD4BF] flex items-center gap-1">
+                <i data-lucide="route" class="w-3.5 h-3.5 text-[#0F766E] dark:text-[#2DD4BF]"></i> Lộ trình Gamified Stepper
+              </span>
+              <span id="st-goal-pct-badge" class="rounded-md bg-[#E6F0EC] text-[#0D3B38] dark:bg-[#0D3B38] dark:text-[#2DD4BF] border border-[#2DD4BF]/60 dark:border-[#2A3B38] text-[11px] px-2 py-0.5 font-bold uppercase tracking-[0.05em] tabular-nums"></span>
+            </div>
+            <h3 id="st-goal-title" class="text-base sm:text-lg font-extrabold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC]"></h3>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 self-end sm:self-center flex-wrap">
+          <!-- View switcher segmented control -->
+          <div class="inline-flex items-center rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC] dark:bg-[#141D1B] p-0.5 text-xs">
+            <button data-act="set-stepper-view" data-view="journey" id="btn-stepper-view-journey" class="rounded-lg px-2.5 py-1 font-semibold transition flex items-center gap-1.5" title="Lộ trình sóng liên hoàn (Gamified Journey)">
+              <i data-lucide="route" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">Lộ trình sóng</span>
+            </button>
+            <button data-act="set-stepper-view" data-view="grid" id="btn-stepper-view-grid" class="rounded-lg px-2.5 py-1 font-semibold transition flex items-center gap-1.5" title="Thẻ lưới truyền thống">
+              <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">Thẻ lưới</span>
+            </button>
+          </div>
+          <button data-act="add-phase" class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-transparent hover:bg-[#E6F0EC] dark:hover:bg-[#0D3B38] text-[#0D3B38] dark:text-[#F8FAFC] px-3 py-1.5 text-xs font-semibold shadow-sm dark:shadow-none transition flex items-center gap-1">
+            <i data-lucide="plus" class="w-3.5 h-3.5 text-[#0D3B38] dark:text-[#2DD4BF]"></i> Giai đoạn
+          </button>
+          <button data-act="add-stepper-task" class="rounded-xl bg-[#0D3B38] hover:bg-[#134E4A] text-white dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#121817] px-3 py-1.5 text-xs font-bold shadow-sm dark:shadow-none transition flex items-center gap-1">
+            <i data-lucide="plus" class="w-3.5 h-3.5 text-[#2DD4BF] dark:text-current"></i> Thêm bước
+          </button>
+          <button data-act="close-stepper-modal" class="action-btn p-1.5">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Goal Switcher Tabs -->
+      <div class="px-4 sm:px-6 py-2.5 border-b border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC]/65 dark:bg-[#141D1B] flex items-center gap-2 overflow-x-auto shrink-0" id="stepper-goal-tabs"></div>
+
+      <!-- Content Container -->
+      <div class="p-4 sm:p-6 overflow-y-auto flex-1 space-y-5">
+        <div class="flex items-center justify-between text-xs text-[#52605D] dark:text-[#94A3B8] px-1">
+          <span class="font-medium flex items-center gap-1">
+            <i data-lucide="pin" class="w-3.5 h-3.5 text-[#0D3B38] dark:text-[#2DD4BF]"></i> Các bước đã xếp lịch nằm trước; bước chưa xếp lịch nằm ở cuối
+          </span>
+          <span id="st-count-info" class="font-bold text-[#0D3B38] dark:text-[#F8FAFC] tabular-nums"></span>
+        </div>
+        <div id="stepper-roadmap-content" class="space-y-4"></div>
+      </div>
+
+      <!-- Footer -->
+      <div class="p-3.5 border-t border-[#DCE5E2] dark:border-[#2A3B38] text-right rounded-b-2xl shrink-0">
+        <button data-act="close-stepper-modal" class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-transparent hover:bg-[#E6F0EC] dark:hover:bg-[#0D3B38] text-[#0D3B38] dark:text-[#F8FAFC] px-4 py-1.5 text-xs font-semibold shadow-sm dark:shadow-none transition">
+          Đóng Lộ trình
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. MODAL THÊM / SỬA TASK -->
+  <div id="modal-task" class="fixed inset-0 z-40 hidden items-center justify-center bg-[#0D3B38]/35 dark:bg-[#0B0F0E]/75 backdrop-blur-sm p-4 modal-backdrop opacity-0">
+    <div class="modal-box w-full max-w-md rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-5 shadow-md dark:shadow-none transition-all transform duration-150 scale-95 opacity-0 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-[#DCE5E2] dark:border-[#2A3B38] pb-3 mb-4">
+        <h3 id="mt-title" class="font-bold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC] text-base">Thêm Task Mới</h3>
+        <button data-act="close-task-modal" class="action-btn"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <div class="space-y-3.5 text-sm">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8] mb-1">Tên công việc <span class="text-[#E55353] dark:text-[#F87171]">*</span></label>
+          <input id="f-title" type="text" maxlength="120" placeholder="Nhập tên nhiệm vụ..." class="w-full rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#121817] px-3 py-2 text-[#0D3B38] dark:text-[#F8FAFC] placeholder-[#52605D]/65 dark:placeholder-[#52605D] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40 focus:border-[#0D3B38] focus:dark:border-[#2DD4BF]">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8] mb-1">Mục tiêu</label>
+            <select id="f-g" class="w-full rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#121817] px-3 py-2 text-[#0D3B38] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40 focus:border-[#0D3B38] focus:dark:border-[#2DD4BF]"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8] mb-1">Ngày thực hiện</label>
+            <input id="f-d" type="date" class="w-full rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#121817] px-3 py-2 text-[#0D3B38] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40 focus:border-[#0D3B38] focus:dark:border-[#2DD4BF]">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8] mb-1">Giai đoạn</label>
+            <select id="f-phase" class="w-full rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#121817] disabled:bg-[#E2E8F0] disabled:text-[#94A3B8] dark:disabled:bg-[#141D1B] dark:disabled:text-[#52605D] px-3 py-2 text-[#0D3B38] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40 focus:border-[#0D3B38] focus:dark:border-[#2DD4BF]">
+              <option value="">— Chưa phân giai đoạn —</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8] mb-1">Mức ưu tiên</label>
+            <select id="f-priority" class="w-full rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#121817] px-3 py-2 text-[#0D3B38] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40 focus:border-[#0D3B38] focus:dark:border-[#2DD4BF]">
+              <option value="HARD">HARD · Khó (90′)</option>
+              <option value="MEDIUM" selected>MEDIUM · Vừa (45′)</option>
+              <option value="EASY">EASY · Dễ (20′)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Tag / Ngữ cảnh Focus Checklist -->
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8] mb-1 flex items-center justify-between">
+            <span class="flex items-center gap-1.5">
+              <i data-lucide="hash" class="w-3.5 h-3.5 text-[#0F766E] dark:text-[#2DD4BF]"></i> Tag / Danh mục Focus
+            </span>
+            <span class="text-[10px] normal-case tracking-normal font-medium text-[#52605D] dark:text-[#94A3B8]">Tự chọn Checklist khi bấm giờ</span>
+          </label>
+          <input id="f-tag" type="text" maxlength="32" placeholder="Ví dụ: Coding, English... (để trống dùng Mặc định)" class="w-full rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#121817] px-3 py-2 text-xs font-mono text-[#0D3B38] dark:text-[#F8FAFC] placeholder-[#52605D]/65 dark:placeholder-[#52605D] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40 focus:border-[#0D3B38] focus:dark:border-[#2DD4BF]">
+          <div id="f-tag-suggestions" class="mt-1.5 flex items-center gap-1.5 flex-wrap"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8] mb-1">Ước tính (Phút)</label>
+            <input id="f-min" type="number" min="5" step="5" value="45" class="w-full rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#121817] px-3 py-2 text-[#0D3B38] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40 focus:border-[#0D3B38] focus:dark:border-[#2DD4BF]">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B38] mb-1">Trạng thái</label>
+            <select id="f-s" class="w-full rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#121817] px-3 py-2 text-[#0D3B38] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40 focus:border-[#0D3B38] focus:dark:border-[#2DD4BF]">
+              <option value="todo">Chờ làm</option>
+              <option value="doing">Đang làm</option>
+              <option value="PAUSED">Tạm dừng (Paused)</option>
+              <option value="done">Đã xong</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Ghi chú điểm dừng khi tạm dừng (Checkpoint Note) -->
+        <div id="checkpoint-note-field-wrap">
+          <label class="block text-[11px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8] mb-1 flex items-center justify-between">
+            <span class="flex items-center gap-1.5">
+              <i data-lucide="bookmark" class="w-3.5 h-3.5 text-[#FBBF24]"></i> Ghi chú điểm dừng
+            </span>
+            <span class="text-[10px] normal-case tracking-normal font-medium text-[#52605D] dark:text-[#52605D]">Khi tạm dừng dở dang</span>
+          </label>
+          <input id="f-checkpoint-note" type="text" maxlength="200" placeholder="Ghi chú điểm dở dang để làm tiếp sau..." class="w-full rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#121817] px-3 py-2 text-xs text-[#0D3B38] dark:text-[#F8FAFC] placeholder-[#52605D]/65 dark:placeholder-[#52605D] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40 focus:border-[#0D3B38] focus:dark:border-[#2DD4BF]">
+        </div>
+
+        <!-- Khung giờ trong ngày -->
+        <div class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC]/70 dark:bg-[#141D1B] p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-[0.05em] text-[#0D3B38] dark:text-[#94A3B8] flex items-center gap-1.5">
+              <i data-lucide="clock" class="w-3.5 h-3.5 text-[#0D3B38] dark:text-[#2DD4BF]"></i> Khung giờ cụ thể
+            </span>
+            <button type="button" id="btn-clear-time" class="text-[11px] font-medium text-[#52605D] hover:text-[#E55353] dark:hover:text-[#F87171] transition">
+              Xóa giờ (Cả ngày)
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-medium text-[#52605D] dark:text-[#94A3B8] mb-0.5">Bắt đầu</label>
+              <input id="f-time-start" type="time" class="w-full rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#121817] px-2.5 py-1.5 text-xs text-[#0D3B38] dark:text-[#F8FAFC] font-mono focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40 focus:dark:border-[#2DD4BF]">
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-[#52605D] dark:text-[#94A3B8] mb-0.5">Kết thúc</label>
+              <input id="f-time-end" type="time" class="w-full rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#121817] px-2.5 py-1.5 text-xs text-[#0D3B38] dark:text-[#F8FAFC] font-mono focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40 focus:dark:border-[#2DD4BF]">
+            </div>
+          </div>
+        </div>
+
+        <!-- Màu sắc thẻ trên Timeline -->
+        <div id="task-color-section" class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC]/70 dark:bg-[#141D1B] p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-[0.05em] text-[#0D3B38] dark:text-[#94A3B8] flex items-center gap-1.5">
+              <i data-lucide="palette" class="w-3.5 h-3.5 text-[#0D3B38] dark:text-[#2DD4BF]"></i> Màu sắc thẻ
+            </span>
+            <span id="task-color-source-hint" class="text-[11px] text-[#52605D] dark:text-[#94A3B8] font-medium truncate max-w-[200px]">
+              Tự động theo mục tiêu
+            </span>
+          </div>
+
+          <div id="task-color-goal-sync" class="flex items-center justify-between gap-3 p-2 rounded-xl bg-[#FFFFFF] dark:bg-[#121817] border border-[#DCE5E2] dark:border-[#2A3B38]">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span id="task-color-goal-dot" class="w-4 h-4 rounded-full shrink-0 border border-white/40" style="background-color: #2DD4BF;"></span>
+              <div class="min-w-0">
+                <p id="task-color-goal-name" class="text-xs font-semibold text-[#0D3B38] dark:text-[#F8FAFC] truncate">Mục tiêu</p>
+                <p class="text-[10px] text-[#52605D] dark:text-[#94A3B8]">Tự động đồng bộ theo màu của mục tiêu này</p>
+              </div>
+            </div>
+            <span class="shrink-0 text-[10px] font-bold uppercase tracking-[0.05em] px-2 py-0.5 rounded-full bg-[#E2E8F0] dark:bg-[#1A2422] text-[#94A3B8] border border-[#DCE5E2] dark:border-[#2A3B38] flex items-center gap-1">
+              <i data-lucide="lock" class="w-3 h-3 text-[#94A3B8] dark:text-[#52605D]"></i> Theo mục tiêu
+            </span>
+          </div>
+
+          <div id="task-color-picker-wrap" class="hidden items-center gap-2">
+            <div id="task-color-presets" class="flex items-center gap-2 flex-wrap flex-1">
+              <button type="button" data-color="#2DD4BF" class="task-color-dot w-6 h-6 rounded-full bg-[#2DD4BF] transition hover:scale-110 focus:outline-none" title="Xanh ngọc lam"></button>
+              <button type="button" data-color="#3b82f6" class="task-color-dot w-6 h-6 rounded-full bg-[#3b82f6] transition hover:scale-110 focus:outline-none" title="Xanh dương"></button>
+              <button type="button" data-color="#8b5cf6" class="task-color-dot w-6 h-6 rounded-full bg-[#8b5cf6] transition hover:scale-110 focus:outline-none" title="Tím"></button>
+              <button type="button" data-color="#ec4899" class="task-color-dot w-6 h-6 rounded-full bg-[#ec4899] transition hover:scale-110 focus:outline-none" title="Hồng"></button>
+              <button type="button" data-color="#FBBF24" class="task-color-dot w-6 h-6 rounded-full bg-[#FBBF24] transition hover:scale-110 focus:outline-none" title="Vàng hổ phách"></button>
+              <button type="button" data-color="#06b6d4" class="task-color-dot w-6 h-6 rounded-full bg-[#06b6d4] transition hover:scale-110 focus:outline-none" title="Xanh Cyan"></button>
+              <button type="button" data-color="#E55353" class="task-color-dot w-6 h-6 rounded-full bg-[#E55353] transition hover:scale-110 focus:outline-none" title="Đỏ san hô"></button>
+              <button type="button" data-color="#64748b" class="task-color-dot w-6 h-6 rounded-full bg-[#64748b] transition hover:scale-110 focus:outline-none" title="Xám đá"></button>
+            </div>
+
+            <div class="shrink-0 flex items-center gap-1 pl-2 border-l border-[#DCE5E2] dark:border-[#2A3B38]" title="Chọn mã màu tùy ý">
+              <input id="f-color" type="color" value="#2DD4BF" class="h-6 w-6 cursor-pointer rounded-full border-0 bg-transparent p-0">
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <label class="block text-[11px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8] mb-1">Deadline / Cột mốc</label>
+          <input id="f-deadline" type="date" class="w-full rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#121817] px-3 py-2 text-[#0D3B38] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40 focus:dark:border-[#2DD4BF]">
+          <label class="flex items-center gap-2 rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC]/65 dark:bg-[#141D1B] px-3 py-2 cursor-pointer hover:bg-[#E6F0EC] dark:hover:bg-[#0D3B38]/60 transition">
+            <input id="f-is-exam" type="checkbox" class="h-4 w-4 rounded border-[#DCE5E2] text-[#0D3B38] focus:ring-[#2DD4BF]">
+            <span class="text-xs font-semibold text-[#0D3B38] dark:text-[#F8FAFC] flex items-center gap-1.5">
+              <i data-lucide="award" class="w-3.5 h-3.5 text-[#FBBF24]"></i> Đặt làm Kỳ thi / Cột mốc Mini-Goal
+            </span>
+          </label>
+          <label class="flex items-center gap-2 rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC]/65 dark:bg-[#141D1B] px-3 py-2 cursor-pointer hover:bg-[#E6F0EC] dark:hover:bg-[#0D3B38]/60 transition">
+            <input id="f-pin-top3" type="checkbox" class="h-4 w-4 rounded border-[#DCE5E2] text-[#0D3B38] focus:ring-[#2DD4BF]">
+            <span class="text-xs font-semibold text-[#0D3B38] dark:text-[#F8FAFC] flex items-center gap-1.5">
+              <i data-lucide="pin" class="w-3.5 h-3.5 text-[#0F766E] dark:text-[#2DD4BF]"></i> Ghim vào Top 3 Việc Quan Trọng Nhất hôm nay
+            </span>
+          </label>
+          <p id="milestone-month-guard-hint" class="hidden rounded-xl border border-[#FBBF24]/50 dark:border-[#FBBF24]/30 bg-[#FEF3C7]/70 dark:bg-[#FBBF24]/10 px-3 py-1.5 text-[11px] font-medium text-[#92400E] dark:text-[#FBBF24]"></p>
+        </div>
+
+        <p id="task-err" class="hidden text-xs text-[#E55353] dark:text-[#F87171] font-medium">Vui lòng nhập tên công việc. Nếu bật cột mốc, hãy chọn deadline.</p>
+      </div>
+
+      <div class="mt-5 flex items-center justify-between pt-3 border-t border-[#DCE5E2] dark:border-[#2A3B38]">
+        <button id="btn-task-del" data-act="prompt-del-task" class="hidden rounded-xl px-2.5 py-1.5 text-xs font-bold text-[#E55353] hover:bg-[#E55353]/10 dark:text-[#F87171] dark:hover:bg-[#F87171]/15 transition flex items-center gap-1">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Xóa Task
+        </button>
+        <div class="ml-auto flex gap-2">
+          <button data-act="close-task-modal" class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-transparent px-3.5 py-1.5 text-xs font-semibold text-[#52605D] dark:text-[#94A3B8] hover:bg-[#E6F0EC] dark:hover:bg-[#141D1B] transition">Hủy</button>
+          <button data-act="save-task" class="rounded-xl bg-[#0D3B38] hover:bg-[#134E4A] text-white dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#121817] px-4 py-1.5 text-xs font-bold shadow-sm dark:shadow-none transition">Lưu Task</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2B. MODAL TẠO / SỬA THÓI QUEN HẰNG NGÀY (HABIT MODAL) -->
+  <div id="modal-habit" class="fixed inset-0 z-40 hidden items-center justify-center bg-[#0D3B38]/35 dark:bg-[#0B0F0E]/75 backdrop-blur-sm p-4 modal-backdrop opacity-0">
+    <div class="modal-box w-full max-w-md rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-5 shadow-md dark:shadow-none transition-all transform duration-150 scale-95 opacity-0 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-[#DCE5E2] dark:border-[#2A3B38] pb-3 mb-4">
+        <div class="flex items-center gap-2">
+          <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0D3B38] text-[#2DD4BF]">
+            <i data-lucide="repeat" class="w-4 h-4"></i>
+          </span>
+          <h3 id="habit-modal-title" class="font-bold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC] text-base">Thêm Thói quen Hằng ngày</h3>
+        </div>
+        <button type="button" data-act="close-habit-modal" class="action-btn"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <div class="space-y-3.5 text-sm">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8] mb-1">Tên thói quen *</label>
+          <input id="h-title" type="text" maxlength="100" placeholder="VD: Dậy sớm 6h, Đọc 20 trang sách, LeetCode..."
+                 class="w-full rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#121817] px-3 py-2 text-[#0D3B38] dark:text-[#F8FAFC] placeholder-[#52605D]/65 dark:placeholder-[#52605D] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40 focus:dark:border-[#2DD4BF]">
+        </div>
+
+        <!-- Kiểu theo dõi (Chỉ Tick / Đếm số lượng / Bấm giờ Focus) -->
+        <div class="space-y-2.5 rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2]/70 dark:bg-[#141D1B] p-3">
+          <span class="block text-[11px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8]">Cách theo dõi mỗi ngày</span>
+          <div class="grid grid-cols-3 gap-1 rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#121817] p-1 text-[11px] font-semibold">
+            <button id="btn-h-mode-check" type="button" data-act="habit-mode-toggle" data-mode="check" class="rounded-lg px-2 py-1.5 transition text-center">✓ Chỉ Tick</button>
+            <button id="btn-h-mode-count" type="button" data-act="habit-mode-toggle" data-mode="count" class="rounded-lg px-2 py-1.5 transition text-center">🔢 Đếm lượng</button>
+            <button id="btn-h-mode-timer" type="button" data-act="habit-mode-toggle" data-mode="timer" class="rounded-lg px-2 py-1.5 transition text-center">⏱ Bấm giờ</button>
+          </div>
+
+          <p id="h-mode-check-hint" class="hidden text-[11px] text-[#52605D] dark:text-[#94A3B8]">
+            Chỉ cần bấm ✓ hoàn thành hay chưa mỗi ngày (VD: Dậy sớm, Dọn bàn, Không lướt mạng).
+          </p>
+
+          <div id="h-mode-count-fields" class="hidden space-y-2">
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[10px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8] mb-1">Mục tiêu/ngày</label>
+                <input id="h-target-count" type="number" min="1" max="9999" value="20"
+                       class="w-full rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#121817] px-2.5 py-1.5 text-xs font-mono text-[#0D3B38] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40 focus:dark:border-[#2DD4BF]">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8] mb-1" title="Đạt mức này vào ngày bận vẫn giữ chuỗi (+10 XP). Đặt 0 để tắt.">Tối thiểu (bận)</label>
+                <input id="h-min-count" type="number" min="0" max="9998" value="0" placeholder="0 = tắt"
+                       class="w-full rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#121817] px-2.5 py-1.5 text-xs font-mono text-[#0D3B38] dark:text-[#F8FAFC] placeholder-[#94A3B8] dark:placeholder-[#52605D] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40 focus:dark:border-[#2DD4BF]">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8] mb-1">Đơn vị đếm</label>
+                <input id="h-unit" type="text" maxlength="20" placeholder="trang, bài, từ..." value="trang"
+                       class="w-full rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#121817] px-2.5 py-1.5 text-xs text-[#0D3B38] dark:text-[#F8FAFC] placeholder-[#94A3B8] dark:placeholder-[#52605D] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40 focus:dark:border-[#2DD4BF]">
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[10px] text-[#52605D] dark:text-[#94A3B8]">Gợi ý nhanh:</span>
+              <button type="button" data-act="pick-habit-unit" data-unit="trang" class="rounded-md border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#121817] hover:border-[#2DD4BF] px-2 py-0.5 text-[10px] font-semibold text-[#0D3B38] dark:text-[#F8FAFC]">trang</button>
+              <button type="button" data-act="pick-habit-unit" data-unit="bài" class="rounded-md border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#121817] hover:border-[#2DD4BF] px-2 py-0.5 text-[10px] font-semibold text-[#0D3B38] dark:text-[#F8FAFC]">bài</button>
+              <button type="button" data-act="pick-habit-unit" data-unit="từ" class="rounded-md border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#121817] hover:border-[#2DD4BF] px-2 py-0.5 text-[10px] font-semibold text-[#0D3B38] dark:text-[#F8FAFC]">từ</button>
+              <button type="button" data-act="pick-habit-unit" data-unit="lần" class="rounded-md border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#121817] hover:border-[#2DD4BF] px-2 py-0.5 text-[10px] font-semibold text-[#0D3B38] dark:text-[#F8FAFC]">lần</button>
+            </div>
+          </div>
+
+          <div id="h-mode-timer-fields" class="space-y-2">
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[10px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8] mb-1">Mục tiêu (phút)</label>
+                <input id="h-target-min" type="number" min="1" max="360" step="5" value="30"
+                       class="w-full rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#121817] px-2.5 py-1.5 text-xs font-mono text-[#0D3B38] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40 focus:dark:border-[#2DD4BF]">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8] mb-1" title="Đạt số phút này vào ngày bận vẫn giữ chuỗi (+10 XP). Đặt 0 để tắt.">Tối thiểu (phút)</label>
+                <input id="h-min-min" type="number" min="0" max="359" step="5" value="0" placeholder="0 = tắt"
+                       class="w-full rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#121817] px-2.5 py-1.5 text-xs font-mono text-[#0D3B38] dark:text-[#F8FAFC] placeholder-[#94A3B8] dark:placeholder-[#52605D] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40 focus:dark:border-[#2DD4BF]">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8] mb-1">Thẻ Focus Ritual</label>
+                <input id="h-tag" type="text" maxlength="32" placeholder="#dsa, #english..."
+                       class="w-full rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#121817] px-2.5 py-1.5 text-xs font-mono text-[#0D3B38] dark:text-[#F8FAFC] placeholder-[#94A3B8] dark:placeholder-[#52605D] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40 focus:dark:border-[#2DD4BF]">
+              </div>
+            </div>
+          </div>
+          <p class="text-[10px] text-[#52605D] dark:text-[#94A3B8]">💡 Giữ chuỗi dễ hơn: đặt <b>Tối thiểu</b> cho ngày bận (+10 XP), bấm ☕ <b>Nghỉ hôm nay</b>, hoặc tích lũy <b>Khiên 🛡️</b> mỗi 7 ngày (tối đa 2).</p>
+        </div>
+
+        <div class="space-y-2 rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2]/70 dark:bg-[#141D1B] p-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8]">Tần suất lặp lại</span>
+            <div class="flex rounded-lg border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#121817] p-0.5 text-[11px] font-semibold">
+              <button id="btn-h-freq-daily" type="button" data-act="habit-freq-toggle" data-freq="daily" class="rounded-md px-2.5 py-0.5 transition bg-[#0D3B38] text-white dark:bg-[#2DD4BF] dark:text-[#121817] font-bold">Mỗi ngày</button>
+              <button id="btn-h-freq-weekdays" type="button" data-act="habit-freq-toggle" data-freq="weekdays" class="rounded-md px-2.5 py-0.5 transition text-[#52605D] dark:text-[#94A3B8]">Theo thứ</button>
+            </div>
+          </div>
+
+          <div id="h-weekdays-wrap" class="hidden flex-wrap gap-1.5 pt-1">
+            <button type="button" data-act="habit-day-btn" data-dow="1" class="h-dow-btn rounded-lg border px-2.5 py-1 text-[11px] font-bold transition">T2</button>
+            <button type="button" data-act="habit-day-btn" data-dow="2" class="h-dow-btn rounded-lg border px-2.5 py-1 text-[11px] font-bold transition">T3</button>
+            <button type="button" data-act="habit-day-btn" data-dow="3" class="h-dow-btn rounded-lg border px-2.5 py-1 text-[11px] font-bold transition">T4</button>
+            <button type="button" data-act="habit-day-btn" data-dow="4" class="h-dow-btn rounded-lg border px-2.5 py-1 text-[11px] font-bold transition">T5</button>
+            <button type="button" data-act="habit-day-btn" data-dow="5" class="h-dow-btn rounded-lg border px-2.5 py-1 text-[11px] font-bold transition">T6</button>
+            <button type="button" data-act="habit-day-btn" data-dow="6" class="h-dow-btn rounded-lg border px-2.5 py-1 text-[11px] font-bold transition">T7</button>
+            <button type="button" data-act="habit-day-btn" data-dow="0" class="h-dow-btn rounded-lg border px-2.5 py-1 text-[11px] font-bold transition">CN</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-3 rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2]/70 dark:bg-[#141D1B] p-3">
+          <span class="text-[11px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8]">Màu thẻ</span>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button type="button" data-act="habit-color-dot" data-color="#10b981" class="h-color-dot w-5 h-5 rounded-full bg-[#10b981] transition hover:scale-110" title="Ngọc lục"></button>
+            <button type="button" data-act="habit-color-dot" data-color="#2DD4BF" class="h-color-dot w-5 h-5 rounded-full bg-[#2DD4BF] transition hover:scale-110" title="Ngọc lam"></button>
+            <button type="button" data-act="habit-color-dot" data-color="#3b82f6" class="h-color-dot w-5 h-5 rounded-full bg-[#3b82f6] transition hover:scale-110" title="Xanh dương"></button>
+            <button type="button" data-act="habit-color-dot" data-color="#8b5cf6" class="h-color-dot w-5 h-5 rounded-full bg-[#8b5cf6] transition hover:scale-110" title="Tím"></button>
+            <button type="button" data-act="habit-color-dot" data-color="#f59e0b" class="h-color-dot w-5 h-5 rounded-full bg-[#f59e0b] transition hover:scale-110" title="Hổ phách"></button>
+            <button type="button" data-act="habit-color-dot" data-color="#f43f5e" class="h-color-dot w-5 h-5 rounded-full bg-[#f43f5e] transition hover:scale-110" title="Hồng san hô"></button>
+            <input id="h-color" type="color" value="#10b981" class="h-5 w-5 cursor-pointer rounded-full border-0 bg-transparent p-0 ml-1">
+          </div>
+        </div>
+
+        <label id="h-paused-wrap" class="hidden items-center gap-2 rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FEF3C7]/60 dark:bg-[#FBBF24]/10 px-3 py-2 cursor-pointer">
+          <input id="h-paused" type="checkbox" class="h-4 w-4 rounded border-[#DCE5E2] text-[#0D3B38] focus:ring-[#2DD4BF]">
+          <span class="text-xs font-semibold text-[#92400E] dark:text-[#FBBF24]">Tạm nghỉ thói quen này (không hiện ở danh sách hôm nay)</span>
+        </label>
+
+        <p id="habit-err" class="hidden text-xs text-[#E55353] dark:text-[#F87171] font-medium">Vui lòng nhập tên thói quen.</p>
+      </div>
+
+      <div class="mt-5 flex items-center justify-between pt-3 border-t border-[#DCE5E2] dark:border-[#2A3B38]">
+        <button id="btn-habit-del" type="button" data-act="delete-habit" class="hidden rounded-xl px-2.5 py-1.5 text-xs font-bold text-[#E55353] hover:bg-[#E55353]/10 dark:text-[#F87171] dark:hover:bg-[#F87171]/15 transition flex items-center gap-1">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Xóa
+        </button>
+        <div class="ml-auto flex gap-2">
+          <button type="button" data-act="close-habit-modal" class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-transparent px-3.5 py-1.5 text-xs font-semibold text-[#52605D] dark:text-[#94A3B8] hover:bg-[#E6F0EC] dark:hover:bg-[#141D1B] transition">Hủy</button>
+          <button type="button" data-act="save-habit" class="rounded-xl bg-[#0D3B38] hover:bg-[#134E4A] text-white dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#121817] px-4 py-1.5 text-xs font-bold shadow-sm dark:shadow-none transition">Lưu Thói quen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. MODAL QUẢN LÝ MỤC TIÊU (GOALS) -->
+  <div id="modal-goals" class="fixed inset-0 z-40 hidden items-center justify-center bg-[#0D3B38]/35 dark:bg-[#0B0F0E]/75 backdrop-blur-sm p-4 modal-backdrop opacity-0">
+    <div class="modal-box w-full max-w-lg rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-5 shadow-md dark:shadow-none transition-all transform duration-150 scale-95 opacity-0">
+      <div class="flex items-center justify-between border-b border-[#DCE5E2] dark:border-[#2A3B38] pb-3 mb-4">
+        <h3 class="font-bold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC] text-base">Quản lý Mục tiêu Tháng</h3>
+        <button data-act="close-goals-modal" class="action-btn"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <!-- Form thêm/sửa Goal -->
+      <div class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC]/70 dark:bg-[#141D1B] p-3.5 mb-4 space-y-3">
+        <h4 id="goal-form-title" class="text-[11px] font-bold uppercase tracking-[0.05em] text-[#0D3B38] dark:text-[#94A3B8]">Thêm Mục tiêu Mới</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-[1fr_130px_auto_auto] gap-2">
+          <input id="g-name" type="text" placeholder="Tên mục tiêu..." class="min-w-0 rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#121817] px-3 py-1.5 text-sm text-[#0D3B38] dark:text-[#F8FAFC] placeholder-[#52605D]/65 dark:placeholder-[#52605D] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40 focus:dark:border-[#2DD4BF]">
+          <input id="g-month" type="month" class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#121817] px-2 py-1.5 text-xs text-[#0D3B38] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40">
+          <input id="g-color" type="color" value="#2DD4BF" class="h-9 w-9 cursor-pointer rounded border-0 bg-transparent">
+          <div class="flex gap-1.5">
+            <button data-act="save-goal" class="rounded-xl bg-[#0D3B38] hover:bg-[#134E4A] text-white dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#121817] px-3.5 py-1.5 text-xs font-bold shadow-sm dark:shadow-none transition">Lưu</button>
+            <button id="btn-cancel-edit-goal" data-act="cancel-edit-goal" class="hidden rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-transparent px-2.5 py-1.5 text-xs text-[#52605D] dark:text-[#94A3B8]">Hủy</button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8] mb-1">Kết quả mong muốn</label>
+          <textarea id="g-outcome" rows="2" placeholder="Mục tiêu cụ thể cần đạt được..." class="w-full resize-y rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#121817] px-3 py-1.5 text-xs text-[#0D3B38] dark:text-[#F8FAFC] placeholder-[#52605D]/65 dark:placeholder-[#52605D] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40"></textarea>
+        </div>
+      </div>
+
+      <!-- Danh sách Goal -->
+      <div class="space-y-2 max-h-60 overflow-y-auto pr-1" id="goal-manager-list"></div>
+
+      <div class="mt-5 pt-3 border-t border-[#DCE5E2] dark:border-[#2A3B38] text-right">
+        <button data-act="close-goals-modal" class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-transparent hover:bg-[#E6F0EC] dark:hover:bg-[#0D3B38] text-[#0D3B38] dark:text-[#F8FAFC] px-4 py-1.5 text-xs font-semibold shadow-sm dark:shadow-none transition">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. MODAL THÊM / SỬA GIAI ĐOẠN -->
+  <div id="modal-phase" class="fixed inset-0 z-40 hidden items-center justify-center bg-[#0D3B38]/35 dark:bg-[#0B0F0E]/75 backdrop-blur-sm p-4 modal-backdrop opacity-0">
+    <div class="modal-box w-full max-w-md rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-5 shadow-md dark:shadow-none transition-all transform duration-150 scale-95 opacity-0">
+      <div class="flex items-center justify-between border-b border-[#DCE5E2] dark:border-[#2A3B38] pb-3 mb-4">
+        <div>
+          <h3 id="phase-modal-title" class="font-bold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC] text-base">Thêm giai đoạn</h3>
+          <p id="phase-goal-label" class="text-[11px] text-[#52605D] dark:text-[#94A3B8] mt-0.5"></p>
+        </div>
+        <button data-act="close-phase-modal" class="action-btn"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8] mb-1">Tên giai đoạn <span class="text-[#E55353] dark:text-[#F87171]">*</span></label>
+          <input id="p-name" type="text" maxlength="100" placeholder="Ví dụ: Nền tảng SQL cơ bản" class="w-full rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#121817] px-3 py-2 text-sm text-[#0D3B38] dark:text-[#F8FAFC] placeholder-[#52605D]/65 dark:placeholder-[#52605D] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8] mb-1">Mô tả giai đoạn</label>
+          <textarea id="p-description" rows="2" maxlength="300" placeholder="Kết quả sau giai đoạn này..." class="w-full resize-y rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#121817] px-3 py-2 text-xs text-[#0D3B38] dark:text-[#F8FAFC] placeholder-[#52605D]/65 dark:placeholder-[#52605D] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40"></textarea>
+        </div>
+        <p id="phase-err" class="hidden text-xs font-medium text-[#E55353] dark:text-[#F87171]">Vui lòng nhập tên giai đoạn.</p>
+      </div>
+      <div class="mt-5 flex justify-end gap-2 border-t border-[#DCE5E2] dark:border-[#2A3B38] pt-3">
+        <button data-act="close-phase-modal" class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-transparent px-3.5 py-1.5 text-xs font-semibold text-[#52605D] dark:text-[#94A3B8] hover:bg-[#E6F0EC] dark:hover:bg-[#141D1B]">Hủy</button>
+        <button data-act="save-phase" class="rounded-xl bg-[#0D3B38] hover:bg-[#134E4A] text-white dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#121817] px-4 py-1.5 text-xs font-bold shadow-sm dark:shadow-none">Lưu giai đoạn</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. MODAL XÁC NHẬN XÓA (SAFE CONFIRM) -->
+  <div id="modal-confirm" class="fixed inset-0 z-[60] hidden items-center justify-center bg-[#0D3B38]/35 dark:bg-[#0B0F0E]/75 backdrop-blur-sm p-4 modal-backdrop opacity-0">
+    <div class="modal-box w-full max-w-sm rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-5 shadow-md dark:shadow-none text-center transition-all transform duration-150 scale-95 opacity-0">
+      <div class="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-[#FEE2E2] text-[#E55353] dark:bg-[#F87171]/15 dark:text-[#F87171]">
+        <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+      </div>
+      <h3 id="confirm-title" class="text-base font-bold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC] mb-1">Xác nhận</h3>
+      <p id="confirm-msg" class="text-xs text-[#52605D] dark:text-[#94A3B8] mb-5">Bạn có chắc chắn muốn thực hiện thao tác này?</p>
+      
+      <div class="flex justify-center gap-2.5">
+        <button id="btn-confirm-cancel" data-act="close-confirm" class="w-1/2 rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-transparent py-2 text-xs font-semibold text-[#52605D] dark:text-[#94A3B8] hover:bg-[#E6F0EC] dark:hover:bg-[#141D1B] transition">Hủy</button>
+        <button id="btn-confirm-act" class="w-1/2 rounded-xl bg-[#E55353] hover:bg-[#D43F3F] text-white dark:bg-[#F87171] dark:hover:bg-[#FCA5A5] dark:text-[#121817] py-2 text-xs font-bold shadow-sm dark:shadow-none transition">Xác nhận xóa</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. COMMAND PALETTE MODAL (Ctrl + K / Raycast Style) -->
+  <div id="modal-command-palette" class="fixed inset-0 z-50 hidden items-start justify-center pt-20 px-4 palette-backdrop opacity-0">
+    <div class="palette-box w-full max-w-lg rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] shadow-lg dark:shadow-none backdrop-blur-xl transition-all transform scale-95 opacity-0 overflow-hidden">
+      <div class="flex items-center gap-2.5 px-4 py-3 border-b border-[#DCE5E2] dark:border-[#2A3B38]">
+        <i data-lucide="search" class="w-4 h-4 text-[#0D3B38] dark:text-[#2DD4BF] shrink-0"></i>
+        <input id="palette-input" type="text" placeholder="Gõ lệnh hoặc tìm kiếm... (C, 1, 2, T)" class="w-full bg-transparent text-sm text-[#0D3B38] dark:text-[#F8FAFC] placeholder-[#52605D]/70 dark:placeholder-[#94A3B8] outline-none">
+        <span class="kbd-shortcut font-mono">ESC</span>
+      </div>
+      <div id="palette-list" class="p-2 max-h-72 overflow-y-auto space-y-0.5"></div>
+    </div>
+  </div>
+
+  <!-- 6.5. MODAL CÀI ĐẶT GOOGLE GEMINI AI KEY -->
+  <div id="modal-ai-settings" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#0D3B38]/35 dark:bg-[#0B0F0E]/75 backdrop-blur-sm p-4 modal-backdrop opacity-0 transition-opacity duration-150">
+    <div class="modal-box w-full max-w-md rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-5 shadow-md dark:shadow-none transition-all transform duration-150 scale-95 opacity-0 space-y-4">
+      <div class="flex items-center justify-between border-b border-[#DCE5E2] dark:border-[#2A3B38] pb-3">
+        <div class="flex items-center gap-2">
+          <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0D3B38] text-[#2DD4BF] dark:bg-[#0D3B38] dark:text-[#2DD4BF]">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </span>
+          <div>
+            <h3 class="text-sm font-bold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC]">Cài đặt Google Gemini AI</h3>
+            <p class="text-[11px] text-[#52605D] dark:text-[#94A3B8]">Kết nối API Key để kích hoạt AI Cố vấn & Phân tích (Miễn phí 100%)</p>
+          </div>
+        </div>
+        <button id="btn-close-ai-settings" class="rounded-lg p-1 text-[#52605D] dark:text-[#94A3B8] hover:text-[#0D3B38] dark:hover:text-[#F8FAFC] transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8] mb-1">Google Gemini API Key</label>
+          <div class="relative flex items-center">
+            <input type="password" id="input-gemini-key" placeholder="Dán API Key (AIzaSy...)"
+                   class="w-full rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#121817] px-3 py-2 pr-10 text-xs font-mono text-[#0D3B38] dark:text-[#F8FAFC] placeholder-[#52605D]/65 dark:placeholder-[#52605D] outline-none focus:border-[#0D3B38] dark:focus:border-[#2DD4BF] focus:ring-1 focus:ring-[#2DD4BF]" />
+            <button type="button" id="btn-toggle-key-visibility" class="absolute right-2.5 text-[#52605D] dark:text-[#94A3B8] hover:text-[#0D3B38] dark:hover:text-[#F8FAFC] transition">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <p class="mt-1.5 text-[11px] text-[#52605D] dark:text-[#94A3B8] flex items-center gap-1">
+            <span>Chưa có Key?</span>
+            <a href="https://aistudio.google.com/" target="_blank" class="text-[#0D3B38] dark:text-[#2DD4BF] font-semibold underline hover:text-[#134E4A] dark:hover:text-[#5EEAD4] inline-flex items-center gap-0.5">
+              Lấy API Key miễn phí tại Google AI Studio
+              <i data-lucide="external-link" class="w-3 h-3"></i>
+            </a>
+          </p>
+        </div>
+
+        <div id="ai-key-status-box" class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC]/70 dark:bg-[#141D1B] p-2.5 text-[11px] space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-[#0D3B38] dark:text-[#94A3B8]">Trạng thái kết nối:</span>
+            <span id="ai-key-status-text" class="font-bold text-[#52605D] dark:text-[#52605D]">Chưa cấu hình</span>
+          </div>
+          <p class="text-[#52605D] dark:text-[#94A3B8] text-[10px]">API Key chỉ lưu an toàn trên máy bạn, không gửi đi đâu khác.</p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#DCE5E2] dark:border-[#2A3B38]">
+        <button type="button" id="btn-clear-ai-key" class="text-xs text-[#E55353] dark:text-[#F87171] hover:opacity-80 font-semibold py-1.5 px-2 transition">
+          Xóa Key
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-test-ai-key" class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#141D1B] hover:bg-[#E6F0EC] dark:hover:bg-[#0D3B38] text-[#0D3B38] dark:text-[#F8FAFC] px-3 py-1.5 text-xs font-semibold shadow-sm dark:shadow-none transition flex items-center gap-1">
+            <i data-lucide="check" class="w-3.5 h-3.5 text-[#0F766E] dark:text-[#2DD4BF]"></i>
+            <span>Kiểm tra kết nối</span>
+          </button>
+          <button type="button" id="btn-save-ai-key" class="rounded-xl bg-[#0D3B38] hover:bg-[#134E4A] text-white dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#121817] px-4 py-1.5 text-xs font-bold shadow-sm dark:shadow-none transition">
+            Lưu Key
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. QUICK CAPTURE MODAL (FLOATING INPUT BAR / BRAIN DUMP) -->
+  <div id="modal-quick-capture" class="fixed inset-0 z-50 hidden items-start justify-center pt-24 sm:pt-28 px-4 bg-[#0D3B38]/35 dark:bg-[#0B0F0E]/75 backdrop-blur-sm modal-backdrop opacity-0 transition-opacity duration-150">
+    <div class="modal-box w-full max-w-xl rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-4 shadow-md dark:shadow-none transition-all transform duration-150 scale-95 opacity-0">
+      <div class="flex items-center justify-between mb-2.5 px-1">
+        <div class="flex items-center gap-2">
+          <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-[#0D3B38] text-[#2DD4BF]">
+            <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+          </span>
+          <span class="text-xs font-bold text-[#0D3B38] dark:text-[#F8FAFC]">Ghi nhanh việc phát sinh (Quick Capture)</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="kbd-shortcut font-mono text-[10px] hidden sm:inline-flex">Enter lưu</span>
+          <span class="kbd-shortcut font-mono text-[10px] hidden sm:inline-flex">Esc đóng</span>
+          <button id="btn-close-quick-capture" data-act="close-quick-capture" class="action-btn p-1 text-[#52605D] hover:text-[#0D3B38] dark:hover:text-[#F8FAFC]" title="Đóng (Esc)">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div class="relative flex items-center">
+        <input id="quick-capture-input" type="text" maxlength="300"
+               placeholder="Ghi nhanh việc chợt nhớ ra... nhấn Enter để lưu"
+               class="w-full rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#121817] px-4 py-3 text-sm text-[#0D3B38] dark:text-[#F8FAFC] placeholder-[#52605D]/65 dark:placeholder-[#52605D] outline-none focus:border-[#0D3B38] dark:focus:border-[#2DD4BF] focus:ring-2 focus:ring-[#2DD4BF]/25 transition" />
+      </div>
+      <div class="mt-2.5 px-1 flex items-center justify-between text-[11px] text-[#52605D] dark:text-[#94A3B8]">
+        <span>💡 Lưu tức thì vào <b class="text-[#0D3B38] dark:text-[#F8FAFC]">Inbox</b> để không ngắt quãng luồng tập trung.</span>
+        <button id="btn-save-quick-capture" data-act="save-quick-capture" class="rounded-xl bg-[#0D3B38] hover:bg-[#134E4A] text-white dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#121817] px-3.5 py-1.5 font-bold shadow-sm dark:shadow-none transition flex items-center gap-1">
+          <span>Lưu</span>
+          <span class="text-[10px] opacity-80">↵</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. SHORTCUTS HELP MODAL (?) -->
+  <div id="modal-shortcuts-help" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#0D3B38]/35 dark:bg-[#0B0F0E]/75 backdrop-blur-sm p-4 modal-backdrop opacity-0 transition-opacity duration-150">
+    <div class="modal-box w-full max-w-md rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-5 shadow-md dark:shadow-none transition-all transform duration-150 scale-95 opacity-0 space-y-4">
+      <div class="flex items-center justify-between border-b border-[#DCE5E2] dark:border-[#2A3B38] pb-3">
+        <div class="flex items-center gap-2">
+          <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0D3B38] text-[#2DD4BF]">
+            <i data-lucide="keyboard" class="w-4 h-4"></i>
+          </span>
+          <div>
+            <h3 class="text-sm font-bold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC]">Bảng tra cứu phím tắt</h3>
+            <p class="text-[11px] text-[#52605D] dark:text-[#94A3B8]">Thao tác siêu tốc không cần chạm chuột</p>
+          </div>
+        </div>
+        <button data-act="close-shortcuts-help" class="rounded-lg p-1 text-[#52605D] dark:text-[#94A3B8] hover:text-[#0D3B38] dark:hover:text-[#F8FAFC] transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <div class="flex items-center justify-between p-2 rounded-xl bg-[#E6F0EC]/70 dark:bg-[#141D1B] border border-[#DCE5E2] dark:border-[#2A3B38]">
+          <span class="text-[#0D3B38] dark:text-[#94A3B8]">Thêm việc mới</span>
+          <kbd class="kbd-shortcut font-mono">C</kbd>
+        </div>
+        <div class="flex items-center justify-between p-2 rounded-xl bg-[#E6F0EC]/70 dark:bg-[#141D1B] border border-[#DCE5E2] dark:border-[#2A3B38]">
+          <span class="text-[#0D3B38] dark:text-[#94A3B8]">Ghi nhanh việc</span>
+          <kbd class="kbd-shortcut font-mono text-[9px]">Ctrl+Shift+Space</kbd>
+        </div>
+        <div class="flex items-center justify-between p-2 rounded-xl bg-[#E6F0EC]/70 dark:bg-[#141D1B] border border-[#DCE5E2] dark:border-[#2A3B38]">
+          <span class="text-[#0D3B38] dark:text-[#94A3B8]">Xem Timeline</span>
+          <kbd class="kbd-shortcut font-mono">1</kbd>
+        </div>
+        <div class="flex items-center justify-between p-2 rounded-xl bg-[#E6F0EC]/70 dark:bg-[#141D1B] border border-[#DCE5E2] dark:border-[#2A3B38]">
+          <span class="text-[#0D3B38] dark:text-[#94A3B8]">Xem Kanban</span>
+          <kbd class="kbd-shortcut font-mono">2</kbd>
+        </div>
+        <div class="flex items-center justify-between p-2 rounded-xl bg-[#E6F0EC]/70 dark:bg-[#141D1B] border border-[#DCE5E2] dark:border-[#2A3B38]">
+          <span class="text-[#0D3B38] dark:text-[#94A3B8]">Về Hôm nay</span>
+          <kbd class="kbd-shortcut font-mono">T</kbd>
+        </div>
+        <div class="flex items-center justify-between p-2 rounded-xl bg-[#E6F0EC]/70 dark:bg-[#141D1B] border border-[#DCE5E2] dark:border-[#2A3B38]">
+          <span class="text-[#0D3B38] dark:text-[#94A3B8]">Duyệt Task</span>
+          <kbd class="kbd-shortcut font-mono">J / K</kbd>
+        </div>
+        <div class="flex items-center justify-between p-2 rounded-xl bg-[#E6F0EC]/70 dark:bg-[#141D1B] border border-[#DCE5E2] dark:border-[#2A3B38]">
+          <span class="text-[#0D3B38] dark:text-[#94A3B8]">Đổi trạng thái</span>
+          <kbd class="kbd-shortcut font-mono">Space</kbd>
+        </div>
+        <div class="flex items-center justify-between p-2 rounded-xl bg-[#E6F0EC]/70 dark:bg-[#141D1B] border border-[#DCE5E2] dark:border-[#2A3B38]">
+          <span class="text-[#0D3B38] dark:text-[#94A3B8]">Danh mục lệnh</span>
+          <kbd class="kbd-shortcut font-mono">Ctrl+K</kbd>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. MODAL PRE-SESSION CHECKLIST (FOCUS RITUAL) -->
+  <div id="modal-pre-session-checklist" class="fixed inset-0 z-40 hidden items-center justify-center bg-[#0D3B38]/35 dark:bg-[#0B0F0E]/75 backdrop-blur-sm p-4 modal-backdrop opacity-0 transition-opacity duration-150">
+    <div class="modal-box w-full max-w-md rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-5 shadow-md dark:shadow-none transition-all transform duration-150 scale-95 opacity-0 space-y-4">
+      <div class="flex items-start justify-between gap-2 border-b border-[#DCE5E2] dark:border-[#2A3B38] pb-3">
+        <div class="flex items-start gap-2.5 min-w-0">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0D3B38] text-[#2DD4BF] dark:bg-[#0D3B38] dark:text-[#2DD4BF]">
+            <i data-lucide="list-checks" class="w-4 h-4"></i>
+          </span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="text-sm font-bold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC]">Focus Ritual</h3>
+              <span id="ritual-context-badge" class="rounded-md bg-[#E6F0EC] text-[#0D3B38] dark:bg-[#0D3B38] dark:text-[#2DD4BF] border border-[#2DD4BF]/60 dark:border-[#2A3B38] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.05em]">Mặc định</span>
+            </div>
+            <p id="ritual-task-title" class="mt-0.5 text-xs font-medium text-[#52605D] dark:text-[#94A3B8] truncate">Chuẩn bị bước vào phiên tập trung</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="ritual-countdown-badge" class="rounded-lg border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC] dark:bg-[#141D1B] px-2 py-1 text-[11px] font-mono font-bold tabular-nums text-[#0D3B38] dark:text-[#2DD4BF]">⏳ 30s</span>
+          <button type="button" data-act="open-ritual-settings-from-checklist" class="action-btn p-1.5 text-[#52605D] dark:text-[#94A3B8] hover:text-[#0D3B38] dark:hover:text-[#2DD4BF]" title="Chỉnh sửa danh sách Checklist">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+          </button>
+          <button type="button" data-act="close-ritual-modal" class="action-btn p-1.5 text-[#52605D] dark:text-[#94A3B8] hover:text-[#E55353] dark:hover:text-[#F87171]" title="Đóng (Hủy bật giờ)">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Thanh tiến độ đếm ngược chuẩn bị / đếm ngược 3s bắt đầu -->
+      <div class="space-y-1.5">
+        <div class="h-1.5 w-full rounded-full bg-[#E6F0EC] dark:bg-[#121817] overflow-hidden">
+          <div id="ritual-countdown-bar" class="h-full rounded-full bg-[#2DD4BF] transition-all duration-300" style="width: 100%"></div>
+        </div>
+        <div id="ritual-launch-banner" class="hidden items-center justify-between gap-2 rounded-xl border border-[#2DD4BF] bg-[#E6F0EC] dark:bg-[#0D3B38] px-3 py-2 text-xs font-bold text-[#0D3B38] dark:text-[#2DD4BF]">
+          <span class="flex items-center gap-1.5">
+            <i data-lucide="rocket" class="w-3.5 h-3.5"></i>
+            <span id="ritual-launch-text">Đã tick đủ! Bắt đầu phiên học sau 3s...</span>
+          </span>
+          <span id="ritual-launch-sec" class="font-mono text-sm font-extrabold tabular-nums">3s</span>
+        </div>
+      </div>
+
+      <div id="ritual-missing-tag-hint" class="hidden items-center justify-between gap-2 rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC]/70 dark:bg-[#141D1B] px-3 py-2 text-[11px] text-[#52605D] dark:text-[#94A3B8]"></div>
+
+      <div class="space-y-2">
+        <div id="ritual-checklist-items" class="space-y-2 max-h-[260px] overflow-y-auto pr-0.5"></div>
+        <div class="flex items-center justify-between text-[11px] text-[#52605D] dark:text-[#94A3B8] pt-1">
+          <span id="ritual-progress-text" class="font-mono font-medium">Đã chọn 0/3 · Không bắt buộc</span>
+          <span class="hidden sm:inline text-[10px]">Phím <kbd class="kbd-shortcut font-mono">1</kbd>–<kbd class="kbd-shortcut font-mono">4</kbd> tick nhanh</span>
+        </div>
+      </div>
+
+      <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-3 border-t border-[#DCE5E2] dark:border-[#2A3B38]">
+        <button id="btn-ritual-skip-start" type="button" data-act="ritual-skip-start" class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-transparent hover:bg-[#E6F0EC] dark:hover:bg-[#141D1B] text-[#52605D] dark:text-[#94A3B8] hover:text-[#0D3B38] dark:hover:text-[#F8FAFC] px-3.5 py-2 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+          <span>Bỏ qua &amp; Bắt đầu ngay</span>
+          <kbd class="kbd-shortcut font-mono text-[10px]">Esc</kbd>
+        </button>
+        <button id="btn-ritual-confirm-start" type="button" data-act="ritual-confirm-start" class="rounded-xl bg-[#0D3B38] hover:bg-[#134E4A] text-white dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#121817] px-4 py-2 text-xs font-bold shadow-sm dark:shadow-none transition flex items-center justify-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/60">
+          <i data-lucide="play" class="w-3.5 h-3.5"></i>
+          <span>Bắt đầu phiên học</span>
+          <span class="rounded bg-white/15 dark:bg-black/15 px-1 py-0.2 text-[10px] font-mono">↵</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10. MODAL CÀI ĐẶT CRUD PRE-SESSION CHECKLIST -->
+  <div id="modal-ritual-settings" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#0D3B38]/35 dark:bg-[#0B0F0E]/75 backdrop-blur-sm p-4 modal-backdrop opacity-0 transition-opacity duration-150">
+    <div class="modal-box w-full max-w-2xl rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-5 shadow-md dark:shadow-none transition-all transform duration-150 scale-95 opacity-0 max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-[#DCE5E2] dark:border-[#2A3B38] pb-3 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0D3B38] text-[#2DD4BF]">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          </span>
+          <div>
+            <h3 class="text-sm font-bold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC]">Quản lý Pre-session Checklist (Focus Ritual)</h3>
+            <p class="text-[11px] text-[#52605D] dark:text-[#94A3B8]">Tùy chỉnh bước đệm Deep Work mặc định hoặc riêng cho từng #Tag</p>
+          </div>
+        </div>
+        <button type="button" data-act="close-ritual-settings" class="action-btn p-1.5">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 py-4 flex-1 min-h-0 overflow-y-auto">
+        <!-- Sidebar Bộ Tag / Mặc định & Thời gian đếm ngược -->
+        <div class="md:col-span-4 space-y-2.5 border-b md:border-b-0 md:border-r border-[#DCE5E2] dark:border-[#2A3B38] pb-3 md:pb-0 md:pr-3">
+          <div class="text-[11px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8]">Bộ Checklist theo ngữ cảnh</div>
+          <div id="ritual-settings-buckets" class="space-y-1.5"></div>
+          <div class="pt-2 border-t border-[#DCE5E2] dark:border-[#2A3B38] space-y-1.5">
+            <div class="flex items-center gap-1.5">
+              <input id="ritual-new-tag-input" type="text" maxlength="32" placeholder="Tag mới (vd: IELTS)..." class="w-full min-w-0 rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#121817] px-2.5 py-1.5 text-xs font-mono text-[#0D3B38] dark:text-[#F8FAFC] placeholder-[#52605D]/65 dark:placeholder-[#52605D] focus:outline-none focus:border-[#0D3B38] dark:focus:border-[#2DD4BF]">
+              <button type="button" data-act="ritual-create-tag" class="rounded-xl bg-[#0D3B38] hover:bg-[#134E4A] text-white dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#121817] px-2.5 py-1.5 text-xs font-bold shrink-0 transition" title="Tạo bộ checklist riêng cho Tag">+</button>
+            </div>
+          </div>
+
+          <div class="pt-2.5 border-t border-[#DCE5E2] dark:border-[#2A3B38] space-y-2">
+            <div class="text-[11px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8]">Đếm ngược hoàn thành</div>
+            <div id="ritual-countdown-presets" class="grid grid-cols-4 gap-1">
+              <button type="button" data-act="ritual-set-countdown" data-sec="15" class="ritual-cd-preset rounded-lg border py-1 text-[11px] font-mono font-semibold transition">15s</button>
+              <button type="button" data-act="ritual-set-countdown" data-sec="30" class="ritual-cd-preset rounded-lg border py-1 text-[11px] font-mono font-semibold transition">30s</button>
+              <button type="button" data-act="ritual-set-countdown" data-sec="45" class="ritual-cd-preset rounded-lg border py-1 text-[11px] font-mono font-semibold transition">45s</button>
+              <button type="button" data-act="ritual-set-countdown" data-sec="60" class="ritual-cd-preset rounded-lg border py-1 text-[11px] font-mono font-semibold transition">60s</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input id="ritual-countdown-input" type="number" min="5" max="300" step="5" value="30" class="w-full min-w-0 rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#121817] px-2.5 py-1 text-xs font-mono text-[#0D3B38] dark:text-[#F8FAFC] focus:outline-none focus:border-[#0D3B38] dark:focus:border-[#2DD4BF]">
+              <span class="text-[11px] text-[#52605D] dark:text-[#94A3B8] font-mono shrink-0">giây</span>
+              <button id="btn-ritual-countdown-save" type="button" data-act="ritual-save-countdown" class="rounded-xl bg-[#E6F0EC] hover:bg-[#DCEAE4] dark:bg-[#0D3B38] dark:hover:bg-[#134E4A] text-[#0D3B38] dark:text-[#2DD4BF] border border-[#DCE5E2] dark:border-[#2A3B38] px-2.5 py-1 text-[11px] font-bold shrink-0 transition">Lưu</button>
+            </div>
+            <p class="text-[10px] text-[#52605D] dark:text-[#94A3B8] leading-snug">Tick hết trước hạn sẽ đếm ngược 3s rồi tự bắt đầu.</p>
+          </div>
+        </div>
+
+        <!-- Danh sách các mục trong bộ đang chọn -->
+        <div class="md:col-span-8 flex flex-col space-y-3 min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span id="ritual-editor-bucket-title" class="text-sm font-bold text-[#0D3B38] dark:text-[#F8FAFC] truncate">Checklist Mặc định</span>
+              <span id="ritual-editor-bucket-count" class="rounded-md bg-[#E6F0EC] dark:bg-[#0D3B38] px-2 py-0.5 text-[10px] font-mono font-bold text-[#0D3B38] dark:text-[#2DD4BF]">0 mục</span>
+            </div>
+            <button id="btn-ritual-delete-tag" type="button" data-act="ritual-delete-tag" class="hidden rounded-lg px-2 py-1 text-[11px] font-semibold text-[#E55353] hover:bg-[#E55353]/10 dark:text-[#F87171] dark:hover:bg-[#F87171]/15 transition flex items-center gap-1 shrink-0">
+              <i data-lucide="trash-2" class="w-3 h-3"></i> Xóa Tag
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <input id="ritual-new-item-input" type="text" maxlength="140" placeholder="Thêm đầu việc chuẩn bị mới... (nhấn Enter)" class="w-full min-w-0 rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#121817] px-3 py-2 text-xs text-[#0D3B38] dark:text-[#F8FAFC] placeholder-[#52605D]/65 dark:placeholder-[#52605D] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40 focus:dark:border-[#2DD4BF]">
+            <button type="button" data-act="ritual-add-item" class="rounded-xl bg-[#0D3B38] hover:bg-[#134E4A] text-white dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#121817] px-3.5 py-2 text-xs font-bold shrink-0 transition flex items-center gap-1">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Thêm
+            </button>
+          </div>
+
+          <div id="ritual-editor-items-list" class="space-y-2 max-h-[270px] overflow-y-auto pr-0.5"></div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-3 border-t border-[#DCE5E2] dark:border-[#2A3B38] shrink-0">
+        <button type="button" data-act="ritual-reset-default" class="rounded-xl px-2.5 py-1.5 text-xs font-semibold text-[#52605D] hover:text-[#E55353] dark:text-[#94A3B8] dark:hover:text-[#F87171] transition flex items-center gap-1">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Khôi phục mẫu ban đầu
+        </button>
+        <button type="button" data-act="close-ritual-settings" class="rounded-xl bg-[#0D3B38] hover:bg-[#134E4A] text-white dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#121817] px-4 py-1.5 text-xs font-bold shadow-sm dark:shadow-none transition">
+          Xong
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3B. MODAL KHO LƯU TRỮ MỤC TIÊU ĐÃ HOÀN THÀNH -->
+  <div id="modal-goals-archive" class="fixed inset-0 z-40 hidden items-center justify-center bg-[#0D3B38]/35 dark:bg-[#0B0F0E]/75 backdrop-blur-sm p-4 modal-backdrop opacity-0">
+    <div class="modal-box w-full max-w-5xl max-h-[92vh] flex flex-col rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] shadow-md dark:shadow-none transition-all transform duration-150 scale-95 opacity-0 overflow-hidden">
+      <!-- Header -->
+      <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-[#DCE5E2] dark:border-[#2A3B38] shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0D3B38] text-[#2DD4BF] shrink-0">
+            <i data-lucide="archive" class="w-4 h-4"></i>
+          </span>
+          <div class="min-w-0">
+            <h3 class="font-bold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC] text-base truncate">Kho Lưu trữ Mục tiêu Đã hoàn thành</h3>
+            <p class="text-[11px] text-[#52605D] dark:text-[#94A3B8]">Bấm vào mục tiêu đã hoàn thành để xem các cột mốc đã hoàn thành và thống kê chi tiết</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="archive-month-filter" class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#141D1B] px-3 py-1.5 text-xs font-semibold text-[#0D3B38] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40">
+            <option value="all">Tất cả các tháng</option>
+          </select>
+          <input id="archive-search-input" type="search" placeholder="Tìm mục tiêu, cột mốc..." class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#141D1B] px-3 py-1.5 text-xs text-[#0D3B38] dark:text-[#F8FAFC] placeholder-[#52605D]/65 dark:placeholder-[#52605D] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40 w-44 sm:w-52">
+          <button data-act="close-goals-archive" class="action-btn p-1.5" title="Đóng (Esc)">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div id="goals-archive-body" class="p-5 overflow-y-auto flex-1 space-y-5"></div>
+
+      <!-- Footer -->
+      <div class="px-5 py-3 border-t border-[#DCE5E2] dark:border-[#2A3B38] flex items-center justify-between gap-2 shrink-0 bg-[#F5F6F2]/60 dark:bg-[#141D1B]/60">
+        <span class="text-[11px] text-[#52605D] dark:text-[#94A3B8]">Mục tiêu đạt 100% các bước sẽ tự động được ghi nhận tại đây.</span>
+        <button data-act="close-goals-archive" class="rounded-xl bg-[#0D3B38] hover:bg-[#134E4A] text-white dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#121817] px-4 py-1.5 text-xs font-bold shadow-sm dark:shadow-none transition">
+          Đóng
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3B1. MODAL CHỌN VIỆC VÀO TOP 3 HÔM NAY (TOP 3 PICKER) -->
+  <div id="modal-top3-picker" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#0D3B38]/40 dark:bg-[#0B0F0E]/80 backdrop-blur-sm p-4 modal-backdrop opacity-0">
+    <div class="modal-box w-full max-w-lg rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-5 shadow-md dark:shadow-none transition-all transform duration-150 scale-95 opacity-0 max-h-[86vh] flex flex-col gap-3.5">
+      <div class="flex items-center justify-between gap-2 border-b border-[#DCE5E2] dark:border-[#2A3B38] pb-3 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0D3B38] text-[#2DD4BF] shrink-0">
+            <i data-lucide="pin" class="w-4 h-4"></i>
+          </span>
+          <div class="min-w-0">
+            <h3 class="font-bold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC] text-sm sm:text-base truncate">Chọn vào Top 3 Hôm Nay</h3>
+            <p id="top3-picker-slot-label" class="text-[11px] text-[#52605D] dark:text-[#94A3B8] truncate">Chọn đúng 3 việc cốt lõi để đánh thắng ngày hôm nay</p>
+          </div>
+        </div>
+        <button type="button" data-act="close-top3-picker" class="action-btn shrink-0"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <!-- Search + Quick Create straight into Top 3 -->
+      <div class="space-y-2 shrink-0">
+        <input id="top3-picker-search" type="text" placeholder="Tìm nhanh task hôm nay, quá hạn hoặc backlog..."
+               class="w-full rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#121817] px-3 py-2 text-xs text-[#0D3B38] dark:text-[#F8FAFC] placeholder-[#52605D]/70 dark:placeholder-[#52605D] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40">
+        <div class="flex items-center gap-1.5">
+          <input id="top3-picker-quick-input" type="text" maxlength="120" placeholder="+ Hoặc gõ việc mới để tạo & ghim ngay vào Top 3..."
+                 class="flex-1 rounded-xl border border-dashed border-[#0D3B38]/40 dark:border-[#2DD4BF]/40 bg-[#E6F0EC]/45 dark:bg-[#141D1B] px-3 py-1.5 text-xs text-[#0D3B38] dark:text-[#F8FAFC] placeholder-[#52605D]/75 dark:placeholder-[#52605D] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/40">
+          <button type="button" data-act="top3-picker-quick-add" class="rounded-xl bg-[#0D3B38] hover:bg-[#134E4A] text-white dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#121817] px-3 py-1.5 text-xs font-bold shrink-0 transition">
+            Ghim mới
+          </button>
+        </div>
+      </div>
+
+      <div id="top3-picker-list" class="space-y-2 max-h-[340px] overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
+  <!-- 3B2. MODAL ĐỔI SLOT KHI TOP 3 ĐÃ ĐỦ 3/3 VIỆC (3 THINGS RULE SWAP) -->
+  <div id="modal-top3-swap" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#0D3B38]/45 dark:bg-[#0B0F0E]/80 backdrop-blur-sm p-4 modal-backdrop opacity-0">
+    <div class="modal-box w-full max-w-md rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-5 shadow-md dark:shadow-none transition-all transform duration-150 scale-95 opacity-0 space-y-3.5">
+      <div class="flex items-center justify-between gap-2 border-b border-[#DCE5E2] dark:border-[#2A3B38] pb-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#92400E] dark:bg-[#FBBF24]/15 dark:text-[#FBBF24] shrink-0">
+            <i data-lucide="repeat" class="w-4 h-4"></i>
+          </span>
+          <div>
+            <h3 class="font-bold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC] text-sm">Top 3 Hôm Nay Đã Đủ (3/3)</h3>
+            <p class="text-[11px] text-[#52605D] dark:text-[#94A3B8]">Chọn 1 việc trong Top 3 để thay thế cho việc mới:</p>
+          </div>
+        </div>
+        <button type="button" data-act="close-top3-swap" class="action-btn shrink-0"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <div id="top3-swap-candidate" class="rounded-xl border border-[#2DD4BF]/50 bg-[#E6F0EC]/70 dark:bg-[#0D3B38]/60 p-3 text-xs"></div>
+      <div id="top3-swap-list" class="space-y-2"></div>
+
+      <div class="flex justify-end pt-1">
+        <button type="button" data-act="close-top3-swap" class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] px-3.5 py-1.5 text-xs font-semibold text-[#52605D] dark:text-[#94A3B8] hover:bg-[#E6F0EC] dark:hover:bg-[#141D1B] transition">Giữ nguyên Top 3 hiện tại</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3C. MODAL BRIEFING TIẾN ĐỘ MỤC TIÊU KHI KHỞI ĐỘNG (STARTUP GOAL BRIEFING) -->
+  <div id="modal-startup-briefing" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#0D3B38]/40 dark:bg-[#0B0F0E]/80 backdrop-blur-sm p-4 modal-backdrop opacity-0">
+    <div class="modal-box w-full max-w-lg rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-5 sm:p-6 shadow-md dark:shadow-none transition-all transform duration-150 scale-95 opacity-0 max-h-[88vh] flex flex-col gap-4">
+      <!-- Header -->
+      <div class="flex items-center justify-between gap-2.5 border-b border-[#DCE5E2] dark:border-[#2A3B38] pb-3 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0D3B38] text-[#2DD4BF] shrink-0">
+            <i data-lucide="compass" class="w-4 h-4"></i>
+          </span>
+          <div class="min-w-0">
+            <h3 class="font-bold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC] text-sm sm:text-base truncate">Nhịp độ Mục tiêu Đầu phiên</h3>
+            <p class="text-[11px] text-[#52605D] dark:text-[#94A3B8]">Kiểm tra nhanh tiến độ trước khi bắt đầu</p>
+          </div>
+        </div>
+        <span id="briefing-month-badge" class="rounded-md bg-[#E6F0EC] text-[#0D3B38] dark:bg-[#0D3B38] dark:text-[#2DD4BF] border border-[#2DD4BF]/60 dark:border-[#2A3B38] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.05em] font-mono tabular-nums shrink-0"></span>
+      </div>
+
+      <!-- Goals Progress List -->
+      <div id="briefing-goals-list" class="space-y-2.5 max-h-[290px] overflow-y-auto pr-0.5"></div>
+
+      <!-- Quick Evaluation & Action Suggestion -->
+      <div id="briefing-evaluation" class="rounded-xl border p-3.5 text-xs space-y-1 shrink-0"></div>
+
+      <!-- Top 3 Today Readiness Strip -->
+      <div id="briefing-top3-summary" class="hidden rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC]/65 dark:bg-[#141D1B] px-3.5 py-2.5 text-xs shrink-0"></div>
+
+      <!-- Bottom Hint -->
+      <p class="text-center text-[11px] font-medium text-[#52605D] dark:text-[#94A3B8] pt-0.5 select-none shrink-0">
+        Bấm ra ngoài để bắt đầu làm việc
+      </p>
+    </div>
+  </div>
+
+  <!-- 3D. MODAL NGHI THỨC ĐỘT PHÁ CẢNH GIỚI (BREAKTHROUGH CEREMONY) -->
+  <div id="modal-cultivation-breakthrough" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#0D3B38]/55 dark:bg-[#0B0F0E]/85 backdrop-blur-sm p-4 modal-backdrop opacity-0">
+    <div id="breakthrough-card" class="modal-box relative w-full max-w-md rounded-2xl border border-[#2DD4BF]/50 dark:border-[#FBBF24]/40 bg-[#FFFFFF] dark:bg-[#1A2422] p-6 shadow-2xl dark:shadow-none transition-all transform duration-200 scale-95 opacity-0 text-center space-y-4 overflow-hidden">
+      <div class="relative mx-auto flex h-24 w-24 items-center justify-center">
+        <div id="breakthrough-wave-ring" class="absolute inset-0 rounded-full border-2 border-[#2DD4BF]/60 dark:border-[#FBBF24]/60 breakthrough-wave pointer-events-none"></div>
+        <div id="breakthrough-emblem-wrap" class="relative z-10 flex items-center justify-center breakthrough-emblem-pop"></div>
+      </div>
+
+      <div class="space-y-1.5">
+        <span id="breakthrough-kicker" class="inline-flex items-center gap-1 rounded-full bg-[#E6F0EC] dark:bg-[#0D3B38] border border-[#2DD4BF]/60 dark:border-[#2DD4BF]/35 px-3 py-0.5 text-[11px] font-bold uppercase tracking-[0.06em] text-[#0D3B38] dark:text-[#2DD4BF]">
+          Đột Phá Cảnh Giới
+        </span>
+        <h3 id="breakthrough-title" class="text-xl font-extrabold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC]">Chúc mừng Đạo hữu!</h3>
+        <p id="breakthrough-subtitle" class="text-xs text-[#52605D] dark:text-[#94A3B8] leading-relaxed"></p>
+      </div>
+
+      <div id="breakthrough-summary" class="rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#141D1B] px-3.5 py-2.5 text-xs text-[#0D3B38] dark:text-[#E2E8F0] space-y-1"></div>
+
+      <div class="flex items-center justify-center gap-2 pt-1">
+        <button type="button" data-act="close-breakthrough-modal" class="rounded-xl bg-[#0D3B38] hover:bg-[#134E4A] text-white dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#121817] px-5 py-2 text-xs font-bold shadow-sm dark:shadow-none transition">
+          Tiếp tục tu luyện
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3E. MODAL THEME STUDIO & CHỦ ĐỀ THEO MÙA -->
+  <div id="modal-theme-studio" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#0D3B38]/40 dark:bg-[#0B0F0E]/80 backdrop-blur-sm p-4 modal-backdrop opacity-0">
+    <div class="modal-box relative w-full max-w-3xl max-h-[86vh] flex flex-col rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] shadow-2xl dark:shadow-none transition-all transform duration-200 scale-95 opacity-0 overflow-hidden">
+      <!-- Sticky Header -->
+      <div class="flex items-center justify-between gap-3 border-b border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] px-5 py-4 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="p-2 rounded-xl bg-[#E6F0EC] text-[#0F766E] dark:bg-[#0D3B38] dark:text-[#2DD4BF] shrink-0">
+            <i data-lucide="palette" class="w-4 h-4"></i>
+          </span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="text-sm font-extrabold tracking-[-0.01em] text-[#0D3B38] dark:text-[#F8FAFC]">Kho Chủ đề & Không khí Theo Mùa</h3>
+              <span id="theme-studio-active-badge" class="inline-flex items-center gap-1 rounded-full border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#E6F0EC] dark:bg-[#141D1B] px-2 py-0.5 text-[11px] font-bold text-[#0D3B38] dark:text-[#2DD4BF]">
+                🌿 Ngọc Lục Bảo
+              </span>
+            </div>
+            <p class="text-[11px] text-[#52605D] dark:text-[#94A3B8] truncate">Tùy biến bảng màu Sáng/Tối, 4 mùa thiên nhiên & các dịp lễ hội đặc biệt</p>
+          </div>
+        </div>
+        <button type="button" data-act="close-theme-modal" class="action-btn p-1.5 text-[#52605D] dark:text-[#94A3B8] shrink-0" title="Đóng (Esc)">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Controls Strip: Light/Dark + Auto-Seasonal + Ambient Particles -->
+      <div class="border-b border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#141D1B] px-5 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <!-- Light / Dark Segmented Control -->
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-bold uppercase tracking-[0.04em] text-[#52605D] dark:text-[#94A3B8]">Nền:</span>
+          <div class="flex rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-0.5">
+            <button type="button" id="theme-mode-btn-light" data-act="set-theme-mode" data-mode="light" class="flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition">
+              <i data-lucide="sun" class="w-3.5 h-3.5"></i>
+              <span>Sáng</span>
+            </button>
+            <button type="button" id="theme-mode-btn-dark" data-act="set-theme-mode" data-mode="dark" class="flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition">
+              <i data-lucide="moon" class="w-3.5 h-3.5"></i>
+              <span>Tối</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Seasonal & Effect Toggles -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-toggle-auto-seasonal" data-act="toggle-auto-seasonal" class="flex items-center gap-1.5 rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] px-3 py-1.5 text-xs font-semibold text-[#0D3B38] dark:text-[#F8FAFC] transition hover:border-[#2DD4BF]" title="Tự động đổi giao diện theo ngày lễ (Tết, Halloween, Giáng Sinh) và 4 mùa trong năm">
+            <i data-lucide="calendar-heart" class="w-3.5 h-3.5 text-[#0F766E] dark:text-[#2DD4BF]"></i>
+            <span>Tự động theo mùa/lễ</span>
+            <span id="badge-auto-seasonal" class="ml-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold">Tắt</span>
+          </button>
+
+          <button type="button" id="btn-toggle-seasonal-effects" data-act="toggle-seasonal-effects" class="flex items-center gap-1.5 rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] px-3 py-1.5 text-xs font-semibold text-[#0D3B38] dark:text-[#F8FAFC] transition hover:border-[#2DD4BF]" title="Bật/tắt hiệu ứng bay (tuyết rơi, hoa đào, lá phong...) & hiệu ứng nút bấm theo mùa">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#0F766E] dark:text-[#2DD4BF]"></i>
+            <span>Hiệu ứng mùa &amp; nút bấm</span>
+            <span id="badge-seasonal-effects" class="ml-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold">Bật</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollable Preset Sections -->
+      <div id="theme-studio-sections" class="flex-1 overflow-y-auto p-5 space-y-5"></div>
+    </div>
+  </div>
+
+  <!-- HEATMAP TOOLTIP (STATS VIEW) -->
+  <div id="heatmap-tooltip" class="hidden fixed z-50 pointer-events-none rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#0D3B38] text-[#F8FAFC] dark:bg-[#121817] px-3 py-2 text-[11px] shadow-md dark:shadow-none max-w-[260px]"></div>
+
+  <!-- BROWSER / IPHONE EMBEDDED FOCUS TIMER MODAL (NON-ELECTRON FALLBACK) -->
+  <div id="modal-browser-timer" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#0D3B38]/40 dark:bg-[#0B0F0E]/80 backdrop-blur-sm p-4 modal-backdrop opacity-0">
+    <div class="modal-box relative w-full max-w-[376px] rounded-3xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] p-3 shadow-xl dark:shadow-none transition-all transform duration-150 scale-95 opacity-0 space-y-2">
+      <div class="flex items-center justify-between px-1">
+        <span class="text-xs font-bold text-[#0D3B38] dark:text-[#2DD4BF] flex items-center gap-1.5">
+          <i data-lucide="timer" class="w-3.5 h-3.5"></i> Focus Timer
+        </span>
+        <button type="button" data-act="close-browser-timer" class="action-btn text-xs font-semibold px-2 py-1" title="Đóng đồng hồ">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="w-full h-[270px] rounded-2xl overflow-hidden bg-transparent">
+        <iframe id="browser-timer-frame" title="Focus Timer" class="w-full h-full border-0 bg-transparent" src="about:blank"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING ACTION BUTTON (QUICK CAPTURE / DESKTOP) -->
+  <button id="btn-fab-quick-capture" data-act="open-quick-capture" title="Ghi nhanh việc phát sinh (Ctrl+Shift+Space)" class="hidden sm:flex fixed bottom-6 right-6 z-40 items-center justify-center w-12 h-12 rounded-full bg-[#0D3B38] hover:bg-[#134E4A] text-[#2DD4BF] dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#121817] border border-[#DCE5E2] dark:border-[#0D3B38] shadow-md transition-all duration-200 transform hover:scale-105 active:scale-95 group">
+    <i data-lucide="zap" class="w-5 h-5 group-hover:animate-pulse"></i>
+    <span id="fab-inbox-badge" class="hidden absolute -top-1 -right-1 flex h-5 min-w-[20px] px-1 items-center justify-center rounded-full bg-[#E55353] dark:bg-[#F87171] text-[10px] font-bold text-white dark:text-[#121817] border-2 border-[#F5F6F2] dark:border-[#121817] font-mono">0</span>
+  </button>
+
+  <!-- MOBILE / IPHONE ONE-HANDED BOTTOM DOCK (< 640px) -->
+  <nav id="mobile-bottom-dock" aria-label="Điều hướng nhanh điện thoại"
+       class="mobile-dock-safe sm:hidden fixed inset-x-3 bottom-3 z-40 rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF]/95 dark:bg-[#192321]/95 backdrop-blur-md shadow-lg dark:shadow-none px-1.5 py-1.5 grid grid-cols-5 items-center gap-1">
+    <button id="btn-mobile-dock-workspace" type="button" data-act="switch-main-view" data-view="workspace"
+            class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-bold text-[#0D3B38] dark:text-[#2DD4BF] bg-[#E6F0EC] dark:bg-[#0D3B38] transition">
+      <i data-lucide="layout-grid" class="w-4 h-4"></i>
+      <span>Việc</span>
+    </button>
+    <button id="btn-mobile-dock-goals" type="button" data-act="manage-goals"
+            class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold text-[#52605D] dark:text-[#94A3B8] hover:text-[#0D3B38] dark:hover:text-[#F8FAFC] transition">
+      <i data-lucide="target" class="w-4 h-4"></i>
+      <span>Mục tiêu</span>
+    </button>
+    <button id="btn-mobile-dock-add" type="button" data-act="add-task"
+            class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-extrabold bg-[#0D3B38] text-white dark:bg-[#2DD4BF] dark:text-[#121817] shadow-sm transition active:scale-95">
+      <i data-lucide="plus" class="w-4 h-4"></i>
+      <span>Thêm</span>
+    </button>
+    <button id="btn-mobile-dock-capture" type="button" data-act="open-quick-capture"
+            class="relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold text-[#52605D] dark:text-[#94A3B8] hover:text-[#0D3B38] dark:hover:text-[#F8FAFC] transition">
+      <i data-lucide="zap" class="w-4 h-4"></i>
+      <span>Nhanh</span>
+      <span id="mobile-fab-inbox-badge" class="hidden absolute top-0.5 right-2.5 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-[#E55353] dark:bg-[#F87171] text-[9px] font-bold text-white dark:text-[#121817] font-mono">0</span>
+    </button>
+    <button id="btn-mobile-dock-stats" type="button" data-act="switch-main-view" data-view="stats"
+            class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold text-[#52605D] dark:text-[#94A3B8] hover:text-[#0D3B38] dark:hover:text-[#F8FAFC] transition">
+      <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
+      <span>Thống kê</span>
+    </button>
+  </nav>
+
+  <!-- 7. TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-24 sm:bottom-20 inset-x-4 sm:inset-x-auto sm:right-6 z-50 hidden flex justify-center sm:block transform transition-all duration-200 translate-y-2 opacity-0">
+    <div class="flex items-center gap-2 rounded-xl border border-[#2DD4BF]/40 dark:border-[#2A3B38] bg-[#0D3B38] text-white dark:bg-[#0D3B38] dark:text-[#F8FAFC] px-3.5 py-2 text-xs font-semibold shadow-md">
+      <span id="toast-icon">✨</span>
+      <span id="toast-msg">Thông báo</span>
+    </div>
+  </div>
+
+  <!-- APPLICATION SCRIPTS (MODULAR ARCHITECTURE) -->
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/shortcuts.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/stats.js"></script>
+  <script>
+    // Launch Application Bootstrap safely
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', () => window.EdenApp.init());
+    } else {
+      window.EdenApp.init();
+    }
+    if (
+      typeof navigator === 'object' &&
+      'serviceWorker' in navigator &&
+      !/Electron/i.test(navigator.userAgent || '') &&
+      /^https?:$/i.test(window.location && window.location.protocol ? window.location.protocol : '')
+    ) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

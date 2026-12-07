@@ -1,0 +1,26 @@
+{
+  "name": "Vườn Eden — Mục tiêu & Lịch trình",
+  "short_name": "Vườn Eden",
+  "description": "Quản lý mục tiêu tháng, nhiệm vụ hằng ngày, thói quen và thống kê tập trung.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#121817",
+  "theme_color": "#0D3B38",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

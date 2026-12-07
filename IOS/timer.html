@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="vi" class="h-full select-none">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <title>Vườn Eden – Timer Mini Widget</title>
+  <script src="js/themes.js"></script>
+  <script>
+    try {
+      var _edenRaw = localStorage.getItem('eden-roadmap-v4-state');
+      var _edenState = _edenRaw ? JSON.parse(_edenRaw) : null;
+      if (window.EdenThemes && typeof window.EdenThemes.readThemePrefsFromStorage === 'function') {
+        var _edenPrefs = window.EdenThemes.readThemePrefsFromStorage(localStorage);
+        window.EdenThemes.applyThemeToDocument(_edenPrefs.theme, _edenPrefs.themePreset, _edenPrefs.seasonalEffects, document);
+      } else if (!(_edenState && _edenState.uiThemeVersion === 2 && _edenState.theme === 'light')) {
+        document.documentElement.classList.add('dark');
+      }
+    } catch (e) {
+      document.documentElement.classList.add('dark');
+    }
+  </script>
+  
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    window.tailwind = window.tailwind || {};
+    window.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <link rel="stylesheet" href="css/app.css">
+  <style>
+    :root {
+      color-scheme: light;
+    }
+    .dark {
+      color-scheme: dark;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent !important;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .font-mono, .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .app-drag {
+      -webkit-app-region: drag;
+    }
+    .app-no-drag {
+      -webkit-app-region: no-drag;
+    }
+    .btn-press {
+      transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .btn-press:active {
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body class="eden-transparent-window p-2.5 flex items-center justify-center">
+
+  <!-- FLOATING MINI CARD CONTAINER -->
+  <div id="timer-card" class="relative app-drag w-full h-full rounded-2xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#FFFFFF] dark:bg-[#1A2422] shadow-md dark:shadow-[0_12px_28px_-8px_rgba(0,0,0,0.45)] p-3 flex flex-col justify-between text-[#0D3B38] dark:text-[#F8FAFC] transition-all duration-300 overflow-hidden">
+
+    <!-- TOP BAR: Goal Badge & Window Controls -->
+    <div class="flex items-center justify-between gap-1.5">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span class="text-xs shrink-0 flex items-center justify-center text-[#0D3B38] dark:text-[#2DD4BF]">
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </span>
+        <span id="goal-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-[0.05em] truncate max-w-[130px] border border-[#DCE5E2] dark:border-transparent" style="background-color: #E6F0EC; color: #0D3B38;">
+          <span id="goal-dot" class="h-1.5 w-1.5 rounded-full shrink-0" style="background-color: #2DD4BF;"></span>
+          <span id="goal-name" class="truncate">Mục tiêu</span>
+        </span>
+      </div>
+
+      <div class="flex items-center gap-1 shrink-0">
+        <!-- Break Settings Button -->
+        <button id="btn-break-config" type="button" class="app-no-drag btn-press flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-[0.05em] text-[#0D3B38] dark:text-[#2DD4BF] bg-[#E6F0EC] dark:bg-[#0D3B38] border border-[#DCE5E2] dark:border-[#2A3B38] hover:opacity-90 transition" title="Cài đặt giờ nghỉ giữa các set">
+          <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+          <span id="break-config-label">Nghỉ 5p</span>
+        </button>
+        <!-- Theme Toggle -->
+        <button id="btn-theme-toggle" class="app-no-drag btn-press text-[#52605D] dark:text-[#94A3B8] hover:text-[#0D3B38] dark:hover:text-[#F8FAFC] p-1 rounded-md text-xs transition" title="Đổi giao diện Sáng / Tối">
+          <span id="theme-icon" class="flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </span>
+        </button>
+        <!-- Close Window (✕) -->
+        <button id="btn-close" class="app-no-drag btn-press text-[#52605D] dark:text-[#94A3B8] hover:text-[#E55353] dark:hover:text-[#F87171] hover:bg-[#E55353]/10 dark:hover:bg-[#F87171]/15 p-1 rounded-md text-xs font-bold transition flex items-center justify-center" title="Đóng cửa sổ">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- POPUP CÀI ĐẶT GIỜ NGHỈ GIỮA CÁC SET -->
+    <div id="popup-break-config" class="app-no-drag absolute inset-x-2.5 top-9 rounded-xl bg-[#FFFFFF] dark:bg-[#1A2422] border border-[#DCE5E2] dark:border-[#2A3B38] shadow-md dark:shadow-none p-2.5 z-50 hidden transition-all duration-150 space-y-2">
+      <div class="flex items-center justify-between border-b border-[#DCE5E2] dark:border-[#2A3B38] pb-1.5">
+        <div class="flex items-center gap-1.5 text-xs font-bold text-[#0D3B38] dark:text-[#2DD4BF]">
+          <span>☕</span>
+          <span>Giờ nghỉ giữa các set</span>
+        </div>
+        <button id="btn-close-break-popup" type="button" class="text-[#52605D] dark:text-[#94A3B8] hover:text-[#0D3B38] dark:hover:text-[#F8FAFC] p-0.5 rounded text-xs leading-none">✕</button>
+      </div>
+      <p class="text-[10px] text-[#52605D] dark:text-[#94A3B8] leading-tight">
+        Thời gian nghỉ tự động khi hoàn thành hoặc tạm dừng task quá giờ:
+      </p>
+      <div class="grid grid-cols-4 gap-1">
+        <button type="button" class="btn-config-break-preset rounded-lg bg-[#E6F0EC] dark:bg-[#121817] hover:bg-[#0D3B38] dark:hover:bg-[#2DD4BF] hover:text-white dark:hover:text-[#121817] text-[#0D3B38] dark:text-[#F8FAFC] text-[11px] font-bold py-1 transition border border-[#DCE5E2] dark:border-[#2A3B38]" data-mins="3">3p</button>
+        <button type="button" class="btn-config-break-preset rounded-lg bg-[#E6F0EC] dark:bg-[#121817] hover:bg-[#0D3B38] dark:hover:bg-[#2DD4BF] hover:text-white dark:hover:text-[#121817] text-[#0D3B38] dark:text-[#F8FAFC] text-[11px] font-bold py-1 transition border border-[#DCE5E2] dark:border-[#2A3B38]" data-mins="5">5p</button>
+        <button type="button" class="btn-config-break-preset rounded-lg bg-[#E6F0EC] dark:bg-[#121817] hover:bg-[#0D3B38] dark:hover:bg-[#2DD4BF] hover:text-white dark:hover:text-[#121817] text-[#0D3B38] dark:text-[#F8FAFC] text-[11px] font-bold py-1 transition border border-[#DCE5E2] dark:border-[#2A3B38]" data-mins="10">10p</button>
+        <button type="button" class="btn-config-break-preset rounded-lg bg-[#E6F0EC] dark:bg-[#121817] hover:bg-[#0D3B38] dark:hover:bg-[#2DD4BF] hover:text-white dark:hover:text-[#121817] text-[#0D3B38] dark:text-[#F8FAFC] text-[11px] font-bold py-1 transition border border-[#DCE5E2] dark:border-[#2A3B38]" data-mins="15">15p</button>
+      </div>
+      <div class="flex items-center gap-1 pt-0.5">
+        <input id="input-custom-break-mins" type="number" min="1" max="60" placeholder="Tùy chỉnh (phút)..." class="w-full bg-[#F5F6F2] dark:bg-[#121817] border border-[#DCE5E2] dark:border-[#2A3B38] rounded-lg px-2 py-1 text-xs font-mono text-[#0D3B38] dark:text-[#F8FAFC] placeholder-[#52605D]/65 dark:placeholder-[#52605D] outline-none focus:border-[#0D3B38] dark:focus:border-[#2DD4BF]" />
+        <button id="btn-save-custom-break" type="button" class="px-2.5 py-1 rounded-lg bg-[#0D3B38] hover:bg-[#134E4A] text-white dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#121817] text-xs font-bold transition shrink-0">Lưu</button>
+      </div>
+      <button id="btn-trigger-manual-break" type="button" class="w-full py-1 rounded-lg bg-[#E6F0EC] hover:bg-[#DCEAE4] dark:bg-[#0D3B38] dark:hover:bg-[#134E4A] text-[#0D3B38] dark:text-[#2DD4BF] border border-[#2DD4BF]/50 dark:border-[#2A3B38] text-[10px] font-bold transition flex items-center justify-center gap-1">
+        <span>Nghỉ giải lao ngay bây giờ</span>
+        <span>☕</span>
+      </button>
+    </div>
+
+    <!-- MIDDLE: Task Title & Metadata -->
+    <div class="my-0.5 min-w-0">
+      <h3 id="task-title" class="text-xs font-bold tracking-[-0.02em] text-[#0D3B38] dark:text-[#F8FAFC] truncate" title="Tên công việc">
+        Đang tải task...
+      </h3>
+      <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px] text-[#52605D] dark:text-[#94A3B8] font-medium">
+        <span><span id="task-est-prefix">Ước tính</span>: <b id="task-est" class="text-[#0D3B38] dark:text-[#F8FAFC]">0′</b></span>
+        <span id="habit-min-badge" class="hidden rounded bg-[#CCFBF1] dark:bg-[#0D3B38] text-[#0F766E] dark:text-[#5EEAD4] px-1 py-0.5 text-[9.5px] font-bold"></span>
+        <span>•</span>
+        <span>Đã làm: <b id="task-actual" class="text-[#0F766E] dark:text-[#2DD4BF] font-bold">0′</b></span>
+      </div>
+    </div>
+
+    <!-- TIMER DISPLAY & PROGRESS BAR CONTAINER -->
+    <div class="bg-[#E6F0EC] dark:bg-[#121817] rounded-xl px-3 py-1.5 border border-[#DCE5E2] dark:border-[#2A3B38] space-y-1.5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-baseline gap-2">
+          <span id="timer-display" class="font-mono text-2xl font-extrabold tracking-tight tabular-nums text-[#0D3B38] dark:text-[#2DD4BF]">
+            00:00
+          </span>
+          <span id="timer-status" class="text-[9px] font-bold uppercase tracking-[0.05em] text-[#52605D] dark:text-[#94A3B8]">
+            Sẵn sàng
+          </span>
+        </div>
+
+        <!-- Reset button -->
+        <button id="btn-reset" class="app-no-drag btn-press hidden text-[#52605D] dark:text-[#94A3B8] hover:text-[#B45309] dark:hover:text-[#FBBF24] p-1 rounded transition flex items-center justify-center" title="Đặt lại bộ đếm về 00:00">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+      </div>
+
+      <!-- Dynamic Progress Bar -->
+      <div class="relative h-1.5 w-full bg-[#FFFFFF] dark:bg-[#1A2422] border border-[#DCE5E2]/60 dark:border-transparent rounded-full overflow-hidden">
+        <div id="timer-progress" class="h-full bg-[#2DD4BF] dark:bg-[#2DD4BF] rounded-full transition-all duration-300" style="width: 0%"></div>
+        <div id="timer-min-marker" class="hidden absolute top-0 bottom-0 w-0.5 bg-[#0D3B38]/60 dark:bg-[#F8FAFC]/60" style="left: 50%" title="Mốc tối thiểu"></div>
+      </div>
+    </div>
+
+    <!-- ACTION BUTTONS: Start/Pause & Done -->
+    <div class="grid grid-cols-2 gap-2 mt-0.5">
+      <!-- Start / Pause -->
+      <button id="btn-start-pause" class="app-no-drag btn-press flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl text-xs font-bold text-white bg-[#0D3B38] hover:bg-[#134E4A] dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#121817] shadow-sm dark:shadow-none">
+        <span id="sp-icon" class="flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+        </span>
+        <span id="sp-label">Bắt đầu</span>
+      </button>
+
+      <!-- Done -->
+      <button id="btn-done" class="app-no-drag btn-press flex items-center justify-center gap-1 py-1.5 px-3 rounded-xl text-xs font-bold text-[#0D3B38] dark:text-[#F8FAFC] bg-[#E6F0EC] hover:bg-[#DCEAE4] dark:bg-[#141D1B] dark:hover:bg-[#0D3B38] border border-[#DCE5E2] dark:border-[#2A3B38]">
+        <span class="flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </span>
+        <span id="done-btn-label">Hoàn thành</span>
+      </button>
+    </div>
+
+    <!-- OVERRUN ACTION MODAL (TIMEBOX OVERRUN) -->
+    <div id="modal-overrun" class="app-no-drag absolute inset-0 rounded-2xl bg-[#FFFFFF] dark:bg-[#1A2422] p-3 flex flex-col justify-between text-[#0D3B38] dark:text-[#F8FAFC] z-50 hidden transition-all duration-200 border border-[#E55353]/50 dark:border-[#F87171]/40">
+      <!-- Header -->
+      <div class="flex items-center justify-between pb-1.5 border-b border-[#DCE5E2] dark:border-[#2A3B38]">
+        <div class="flex items-center gap-1.5 text-[#E55353] dark:text-[#F87171] font-bold text-xs uppercase tracking-[0.05em]">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="animate-pulse"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>Hết giờ Timebox!</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <span id="overrun-time-badge" class="font-mono text-xs font-black text-[#FFFFFF] bg-[#E55353] dark:text-[#F87171] dark:bg-[#F87171]/15 border border-[#E55353] dark:border-[#F87171]/35 px-1.5 py-0.5 rounded-md">
+            +00:00
+          </span>
+          <button id="btn-close-overrun-view" type="button" class="text-[#52605D] dark:text-[#94A3B8] hover:text-[#0D3B38] dark:hover:text-[#F8FAFC] p-0.5 rounded transition" title="Ẩn tạm thời">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main 3 options -->
+      <div id="overrun-main-options" class="space-y-1.5 py-1">
+        <!-- 1. Hoàn thành -->
+        <button id="btn-overrun-complete" class="w-full flex items-center justify-between px-3 py-1.5 rounded-xl bg-[#0D3B38] hover:bg-[#134E4A] text-white dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#121817] text-xs font-bold transition">
+          <span class="flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            1. Hoàn thành nhiệm vụ
+          </span>
+          <span class="text-[10px] opacity-80 font-mono">Xong</span>
+        </button>
+
+        <!-- 2. Thêm thời gian (Extend) -->
+        <div class="rounded-xl bg-[#E6F0EC] dark:bg-[#121817] border border-[#DCE5E2] dark:border-[#2A3B38] p-1.5 space-y-1">
+          <div class="flex items-center justify-between text-[10px] text-[#52605D] dark:text-[#94A3B8] font-semibold px-0.5">
+            <span>2. Thêm thời gian (Đẩy lịch):</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1">
+            <button type="button" class="btn-extend-quick rounded-lg bg-[#FFFFFF] dark:bg-[#1A2422] hover:bg-[#F5F6F2] dark:hover:bg-[#0D3B38] text-[#0D3B38] dark:text-[#F8FAFC] border border-[#DCE5E2] dark:border-[#2A3B38] text-[11px] font-bold py-1 transition font-mono" data-mins="5">+5p</button>
+            <button type="button" class="btn-extend-quick rounded-lg bg-[#FFFFFF] dark:bg-[#1A2422] hover:bg-[#F5F6F2] dark:hover:bg-[#0D3B38] text-[#0D3B38] dark:text-[#F8FAFC] border border-[#DCE5E2] dark:border-[#2A3B38] text-[11px] font-bold py-1 transition font-mono" data-mins="10">+10p</button>
+            <button type="button" class="btn-extend-quick rounded-lg bg-[#FFFFFF] dark:bg-[#1A2422] hover:bg-[#F5F6F2] dark:hover:bg-[#0D3B38] text-[#0D3B38] dark:text-[#F8FAFC] border border-[#DCE5E2] dark:border-[#2A3B38] text-[11px] font-bold py-1 transition font-mono" data-mins="15">+15p</button>
+            <div class="flex items-center gap-0.5">
+              <input id="input-extend-custom" type="number" min="1" max="180" placeholder="Tùy ý" class="w-full bg-[#FFFFFF] dark:bg-[#1A2422] border border-[#DCE5E2] dark:border-[#2A3B38] rounded-lg px-1 py-1 text-center text-[10px] font-mono text-[#0D3B38] dark:text-[#F8FAFC] outline-none focus:border-[#0D3B38] dark:focus:border-[#2DD4BF]" />
+              <button id="btn-extend-custom" type="button" class="rounded-lg bg-[#0D3B38] hover:bg-[#134E4A] text-white dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#121817] px-1.5 py-1 text-[10px] font-bold transition">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Tạm dừng & Đưa về kho -->
+        <button id="btn-show-pause-view" class="w-full flex items-center justify-between px-3 py-1.5 rounded-xl bg-[#FEF3C7] hover:bg-[#FDE68A] dark:bg-[#141D1B] dark:hover:bg-[#0D3B38] text-[#92400E] dark:text-[#FBBF24] border border-[#FBBF24]/60 dark:border-[#FBBF24]/35 text-xs font-bold transition">
+          <span class="flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+            3. Tạm dừng & Đưa về kho
+          </span>
+          <span class="text-[10px] opacity-80 font-mono">→ Kho</span>
+        </button>
+      </div>
+
+      <!-- Subview: Ghi chú điểm dừng -->
+      <div id="overrun-pause-view" class="space-y-1.5 py-1 hidden">
+        <div class="flex items-center justify-between text-[11px] text-[#92400E] dark:text-[#FBBF24] font-bold">
+          <span>Ghi chú điểm dừng:</span>
+          <button id="btn-cancel-pause-view" type="button" class="text-[#52605D] dark:text-[#94A3B8] hover:text-[#0D3B38] dark:hover:text-[#F8FAFC] text-[10px] underline">Quay lại</button>
+        </div>
+        <input id="input-checkpoint-note" type="text" maxlength="200" placeholder="Ví dụ: Đang làm dở trang 15, mai làm tiếp..." class="w-full bg-[#F5F6F2] dark:bg-[#121817] border border-[#FBBF24]/60 dark:border-[#FBBF24]/40 rounded-xl px-2.5 py-1.5 text-xs text-[#0D3B38] dark:text-[#F8FAFC] placeholder-[#52605D]/65 dark:placeholder-[#52605D] outline-none focus:border-[#FBBF24]" />
+        <button id="btn-confirm-pause-rollover" class="w-full py-1.5 rounded-xl bg-[#FBBF24] hover:bg-[#F59E0B] dark:bg-[#FBBF24] dark:hover:bg-[#FCD34D] text-[#0D3B38] dark:text-[#121817] font-bold text-xs transition flex items-center justify-center gap-1">
+          <span>Xác nhận đưa về kho</span>
+          <span>↵</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- BREAK MODE VIEW (GIỜ NGHỈ GIỮA CÁC SET) -->
+    <div id="view-break-mode" class="app-no-drag absolute inset-0 rounded-2xl bg-[#F5F6F2] dark:bg-[#0D3B38] p-3 flex flex-col justify-between text-[#0D3B38] dark:text-[#F8FAFC] z-40 hidden transition-all duration-200 border border-[#2DD4BF] dark:border-[#2DD4BF]/40">
+      <!-- Top Bar of Break Mode -->
+      <div class="flex items-center justify-between gap-1 pb-1 border-b border-[#DCE5E2] dark:border-[#2A3B38]">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="flex h-5 w-5 items-center justify-center rounded-lg bg-[#0D3B38] text-[#2DD4BF] dark:bg-[#121817] dark:text-[#2DD4BF] shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+          </span>
+          <span class="font-bold text-xs uppercase tracking-[0.05em] text-[#0D3B38] dark:text-[#2DD4BF]">Giờ nghỉ giải lao</span>
+        </div>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <!-- Quick Break Set Presets -->
+          <div class="flex items-center gap-0.5 text-[10px] font-mono font-bold">
+            <button type="button" class="btn-break-set-mins px-1.5 py-0.5 rounded bg-[#FFFFFF] dark:bg-[#121817] hover:bg-[#0D3B38] dark:hover:bg-[#2DD4BF] hover:text-white dark:hover:text-[#121817] border border-[#DCE5E2] dark:border-transparent transition text-[#0D3B38] dark:text-[#F8FAFC]" data-mins="5">5p</button>
+            <button type="button" class="btn-break-set-mins px-1.5 py-0.5 rounded bg-[#FFFFFF] dark:bg-[#121817] hover:bg-[#0D3B38] dark:hover:bg-[#2DD4BF] hover:text-white dark:hover:text-[#121817] border border-[#DCE5E2] dark:border-transparent transition text-[#0D3B38] dark:text-[#F8FAFC]" data-mins="10">10p</button>
+            <button type="button" class="btn-break-set-mins px-1.5 py-0.5 rounded bg-[#FFFFFF] dark:bg-[#121817] hover:bg-[#0D3B38] dark:hover:bg-[#2DD4BF] hover:text-white dark:hover:text-[#121817] border border-[#DCE5E2] dark:border-transparent transition text-[#0D3B38] dark:text-[#F8FAFC]" data-mins="15">15p</button>
+          </div>
+          <button id="btn-close-break-view" type="button" class="text-[#52605D] dark:text-[#94A3B8] hover:text-[#E55353] dark:hover:text-[#F87171] p-0.5 rounded transition" title="Đóng cửa sổ">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Reason / Task Context -->
+      <div class="min-w-0 my-0.5">
+        <div id="break-context-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold text-[#0D3B38] dark:text-[#2DD4BF] bg-[#E6F0EC] dark:bg-[#121817]/70 border border-[#DCE5E2] dark:border-[#2A3B38] truncate max-w-full">
+          <span id="break-context-icon">🎉</span>
+          <span id="break-context-text" class="truncate">Đã xong task · Nghỉ nạp năng lượng</span>
+        </div>
+      </div>
+
+      <!-- Break Timer Display & Progress -->
+      <div class="bg-[#FFFFFF] dark:bg-[#121817] rounded-xl px-3 py-1.5 border border-[#DCE5E2] dark:border-[#2A3B38] space-y-1.5">
+        <div class="flex items-center justify-between">
+          <div class="flex items-baseline gap-2">
+            <span id="break-timer-display" class="font-mono text-2xl font-extrabold tracking-tight tabular-nums text-[#0D3B38] dark:text-[#2DD4BF]">
+              05:00
+            </span>
+            <span id="break-timer-status" class="text-[9px] font-bold uppercase tracking-[0.05em] text-[#0F766E] dark:text-[#2DD4BF] animate-pulse">
+              Đang nghỉ
+            </span>
+          </div>
+
+          <!-- Add +1p / +5p to current break -->
+          <div class="flex items-center gap-1">
+            <button id="btn-break-add-1m" type="button" class="btn-press px-1.5 py-0.5 rounded-lg text-[10px] font-mono font-bold bg-[#E6F0EC] dark:bg-[#1A2422] text-[#0D3B38] dark:text-[#F8FAFC] border border-[#DCE5E2] dark:border-[#2A3B38] hover:border-[#2DD4BF]" title="Nghỉ thêm 1 phút">+1p</button>
+            <button id="btn-break-add-5m" type="button" class="btn-press px-1.5 py-0.5 rounded-lg text-[10px] font-mono font-bold bg-[#E6F0EC] dark:bg-[#1A2422] text-[#0D3B38] dark:text-[#F8FAFC] border border-[#DCE5E2] dark:border-[#2A3B38] hover:border-[#2DD4BF]" title="Nghỉ thêm 5 phút">+5p</button>
+          </div>
+        </div>
+
+        <!-- Break Progress Bar -->
+        <div class="h-1.5 w-full bg-[#E6F0EC] dark:bg-[#1A2422] rounded-full overflow-hidden">
+          <div id="break-timer-progress" class="h-full bg-[#2DD4BF] rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Action Buttons: Pause/Resume Break & Skip/Start Next Task -->
+      <div class="grid grid-cols-2 gap-2 mt-0.5">
+        <!-- Pause / Resume Break -->
+        <button id="btn-break-start-pause" class="app-no-drag btn-press flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl text-xs font-bold text-[#0D3B38] dark:text-[#121817] bg-[#FBBF24] hover:bg-[#F59E0B]">
+          <span id="break-sp-icon" class="flex items-center justify-center shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+          </span>
+          <span id="break-sp-label">Tạm dừng</span>
+        </button>
+
+        <!-- Skip Break / Start Next Set -->
+        <button id="btn-break-next-task" class="app-no-drag btn-press flex items-center justify-center gap-1 py-1.5 px-3 rounded-xl text-xs font-bold text-white bg-[#0D3B38] hover:bg-[#134E4A] dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#121817]">
+          <span class="flex items-center justify-center shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          </span>
+          <span id="break-next-label">Bắt đầu set mới</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- PRE-SESSION CHECKLIST OVERLAY (FOCUS RITUAL + INLINE EDITOR) -->
+    <div id="modal-timer-checklist" class="app-no-drag absolute inset-0 rounded-2xl bg-[#FFFFFF] dark:bg-[#1A2422] p-3 flex flex-col justify-between text-[#0D3B38] dark:text-[#F8FAFC] z-50 hidden transition-all duration-150 border border-[#2DD4BF]/60 dark:border-[#2DD4BF]/40 overflow-hidden">
+      <!-- View 1: Checklist Sẵn Sàng -->
+      <div id="tc-ready-view" class="flex flex-col justify-between h-full gap-2 min-h-0">
+        <div class="flex items-center justify-between gap-1.5 pb-1.5 border-b border-[#DCE5E2] dark:border-[#2A3B38] shrink-0">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="flex h-5 w-5 items-center justify-center rounded-md bg-[#0D3B38] text-[#2DD4BF] shrink-0">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            </span>
+            <span class="font-bold text-xs tracking-[-0.02em] truncate">Focus Ritual</span>
+            <span id="tc-context-badge" class="rounded bg-[#E6F0EC] text-[#0D3B38] dark:bg-[#0D3B38] dark:text-[#2DD4BF] border border-[#2DD4BF]/50 dark:border-[#2A3B38] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.05em] truncate max-w-[95px]">Mặc định</span>
+          </div>
+          <div class="flex items-center gap-0.5 shrink-0">
+            <span id="tc-countdown-badge" class="rounded bg-[#E6F0EC] dark:bg-[#141D1B] border border-[#DCE5E2] dark:border-[#2A3B38] px-1.5 py-0.5 text-[10px] font-mono font-bold tabular-nums text-[#0D3B38] dark:text-[#2DD4BF] mr-0.5">30s</span>
+            <button id="btn-tc-settings" type="button" class="text-[#52605D] dark:text-[#94A3B8] hover:text-[#0D3B38] dark:hover:text-[#2DD4BF] p-1 rounded transition" title="Chỉnh sửa Checklist">
+              <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+            </button>
+            <button id="btn-tc-close" type="button" class="text-[#52605D] dark:text-[#94A3B8] hover:text-[#E55353] dark:hover:text-[#F87171] p-1 rounded transition" title="Hủy bật giờ">
+              <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="h-1 w-full rounded-full bg-[#E6F0EC] dark:bg-[#121817] overflow-hidden shrink-0">
+          <div id="tc-countdown-bar" class="h-full rounded-full bg-[#2DD4BF] transition-all duration-300" style="width: 100%"></div>
+        </div>
+
+        <div id="tc-launch-banner" class="hidden items-center justify-between gap-2 rounded-lg border border-[#2DD4BF] bg-[#E6F0EC] dark:bg-[#0D3B38] px-2.5 py-1 text-[11px] font-bold text-[#0D3B38] dark:text-[#2DD4BF] shrink-0">
+          <span>✓ Tick đủ! Vào học sau...</span>
+          <span id="tc-launch-sec" class="font-mono font-extrabold tabular-nums">3s</span>
+        </div>
+
+        <div id="tc-items-list" class="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-0.5"></div>
+
+        <div class="flex items-center justify-between text-[10px] text-[#52605D] dark:text-[#94A3B8] shrink-0">
+          <span id="tc-progress-text" class="font-mono">0/3 · Không bắt buộc</span>
+          <span class="font-mono">Phím 1-4 tick nhanh</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 shrink-0">
+          <button id="btn-tc-skip" type="button" class="btn-press rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#141D1B] hover:bg-[#E6F0EC] dark:hover:bg-[#0D3B38] text-[#52605D] dark:text-[#94A3B8] hover:text-[#0D3B38] dark:hover:text-[#F8FAFC] py-1.5 px-2 text-[11px] font-semibold transition flex items-center justify-center gap-1">
+            <span>Bỏ qua</span>
+            <span class="text-[9px] font-mono opacity-75">Esc</span>
+          </button>
+          <button id="btn-tc-start" type="button" class="btn-press rounded-xl bg-[#0D3B38] hover:bg-[#134E4A] text-white dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#121817] py-1.5 px-2 text-[11px] font-bold shadow-sm dark:shadow-none transition flex items-center justify-center gap-1 focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/60">
+            <span>Bắt đầu phiên</span>
+            <span class="text-[9px] font-mono opacity-80">↵</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- View 2: CRUD Editor Chỉnh sửa Checklist -->
+      <div id="tc-editor-view" class="hidden flex flex-col justify-between h-full gap-2 min-h-0">
+        <div class="flex items-center justify-between gap-1.5 pb-1.5 border-b border-[#DCE5E2] dark:border-[#2A3B38] shrink-0">
+          <button id="btn-tc-editor-back" type="button" class="text-[11px] font-bold text-[#0F766E] dark:text-[#2DD4BF] hover:underline flex items-center gap-1 shrink-0">
+            ← Quay lại
+          </button>
+          <div class="flex items-center gap-1 min-w-0">
+            <select id="tc-editor-bucket-select" class="bg-[#F5F6F2] dark:bg-[#121817] border border-[#DCE5E2] dark:border-[#2A3B38] rounded-lg px-2 py-0.5 text-[11px] font-mono font-bold text-[#0D3B38] dark:text-[#F8FAFC] outline-none max-w-[130px]"></select>
+            <button id="btn-tc-editor-del-tag" type="button" class="hidden text-[#E55353] dark:text-[#F87171] hover:opacity-80 p-1 rounded text-[10px] font-bold" title="Xóa bộ Tag này">✕</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-1.5 shrink-0 text-[10px]">
+          <span class="font-semibold text-[#52605D] dark:text-[#94A3B8] shrink-0">Đếm ngược:</span>
+          <div class="flex items-center gap-1">
+            <button type="button" data-tc-cd="15" class="tc-cd-preset rounded border border-[#DCE5E2] dark:border-[#2A3B38] px-1.5 py-0.5 font-mono font-semibold">15s</button>
+            <button type="button" data-tc-cd="30" class="tc-cd-preset rounded border border-[#DCE5E2] dark:border-[#2A3B38] px-1.5 py-0.5 font-mono font-semibold">30s</button>
+            <button type="button" data-tc-cd="60" class="tc-cd-preset rounded border border-[#DCE5E2] dark:border-[#2A3B38] px-1.5 py-0.5 font-mono font-semibold">60s</button>
+            <input id="tc-editor-countdown" type="number" min="5" max="300" step="5" value="30" class="w-12 bg-[#F5F6F2] dark:bg-[#121817] border border-[#DCE5E2] dark:border-[#2A3B38] rounded px-1 py-0.5 text-center font-mono text-[10px] text-[#0D3B38] dark:text-[#F8FAFC] outline-none focus:border-[#2DD4BF]">
+            <button id="btn-tc-editor-save-cd" type="button" class="rounded bg-[#E6F0EC] dark:bg-[#0D3B38] text-[#0D3B38] dark:text-[#2DD4BF] border border-[#DCE5E2] dark:border-[#2A3B38] px-1.5 py-0.5 text-[10px] font-bold">Lưu</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-[1fr_auto] gap-1 shrink-0">
+          <input id="tc-editor-new-tag" type="text" maxlength="32" placeholder="Tạo #Tag mới (vd: IELTS)..." class="w-full min-w-0 bg-[#F5F6F2] dark:bg-[#121817] border border-[#DCE5E2] dark:border-[#2A3B38] rounded-lg px-2 py-1 text-[11px] font-mono text-[#0D3B38] dark:text-[#F8FAFC] placeholder-[#52605D]/65 dark:placeholder-[#52605D] outline-none focus:border-[#2DD4BF]">
+          <button id="btn-tc-editor-create-tag" type="button" class="rounded-lg bg-[#E6F0EC] dark:bg-[#0D3B38] text-[#0D3B38] dark:text-[#2DD4BF] border border-[#DCE5E2] dark:border-[#2A3B38] px-2 py-1 text-[10px] font-bold transition shrink-0">+ Tag</button>
+        </div>
+
+        <div class="grid grid-cols-[1fr_auto] gap-1 shrink-0">
+          <input id="tc-editor-new-item" type="text" maxlength="140" placeholder="Thêm đầu việc mới..." class="w-full min-w-0 bg-[#F5F6F2] dark:bg-[#121817] border border-[#DCE5E2] dark:border-[#2A3B38] rounded-lg px-2 py-1 text-[11px] text-[#0D3B38] dark:text-[#F8FAFC] placeholder-[#52605D]/65 dark:placeholder-[#52605D] outline-none focus:border-[#2DD4BF]">
+          <button id="btn-tc-editor-add-item" type="button" class="rounded-lg bg-[#0D3B38] hover:bg-[#134E4A] text-white dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#121817] px-2.5 py-1 text-[11px] font-bold transition shrink-0">+ Thêm</button>
+        </div>
+
+        <div id="tc-editor-items-list" class="flex-1 min-h-0 overflow-y-auto space-y-1 pr-0.5"></div>
+
+        <div class="flex items-center justify-between pt-1 border-t border-[#DCE5E2] dark:border-[#2A3B38] shrink-0">
+          <button id="btn-tc-editor-reset" type="button" class="text-[10px] font-semibold text-[#52605D] dark:text-[#94A3B8] hover:text-[#E55353] dark:hover:text-[#F87171]">Khôi phục mẫu</button>
+          <button id="btn-tc-editor-done" type="button" class="rounded-lg bg-[#0D3B38] dark:bg-[#2DD4BF] text-white dark:text-[#121817] px-3 py-1 text-[11px] font-bold">Xong</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL GHI CHÚ ĐIỂM DỪNG KHI TẠM DỪNG / ĐÓNG -->
+    <div id="modal-pause-checkpoint"
+         class="hidden absolute inset-0 z-[55] rounded-2xl bg-[#FFFFFF]/95 dark:bg-[#192321]/95 backdrop-blur-md p-3.5 flex flex-col justify-between gap-2.5"
+         style="-webkit-app-region: no-drag;"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="cp-modal-title">
+      <div class="flex items-start justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <span class="w-7 h-7 rounded-lg bg-[#FEF3C7] dark:bg-[#FBBF24]/20 border border-[#F59E0B]/30 dark:border-[#FBBF24]/30 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 text-[#D97706] dark:text-[#FBBF24]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="10" y1="15" x2="10" y2="9"></line>
+              <line x1="14" y1="15" x2="14" y2="9"></line>
+            </svg>
+          </span>
+          <div class="min-w-0 flex-1">
+            <h3 id="cp-modal-title" class="text-[12.5px] font-bold text-[#0D3B38] dark:text-[#F8FAFC] leading-tight truncate">Ghi chú điểm dừng</h3>
+            <p id="cp-modal-sub" class="text-[10.5px] text-[#52605D] dark:text-[#94A3B8] truncate">Ghi lại đang làm tới đâu để lát quay lại tiếp tục ngay</p>
+          </div>
+        </div>
+        <button id="btn-cp-back" type="button" title="Quay lại (Esc)"
+                class="w-6 h-6 rounded-lg text-[#52605D] hover:text-[#0D3B38] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC] hover:bg-[#E6F0EC] dark:hover:bg-[#2A3B38] flex items-center justify-center transition cursor-pointer shrink-0">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="flex flex-col gap-1.5 min-h-0 flex-1 justify-center">
+        <div class="flex items-center justify-between gap-2 text-[10.5px] text-[#52605D] dark:text-[#94A3B8]">
+          <span id="cp-task-name" class="font-semibold text-[#0F766E] dark:text-[#2DD4BF] truncate"></span>
+          <span id="cp-elapsed-label" class="font-mono text-[10px] shrink-0 tabular-nums"></span>
+        </div>
+        <textarea id="input-pause-checkpoint"
+                  rows="2"
+                  maxlength="220"
+                  placeholder="VD: Đã xong phần A, tiếp theo làm tiếp phần B..."
+                  class="w-full resize-none rounded-xl border border-[#DCE5E2] dark:border-[#2A3B38] bg-[#F5F6F2] dark:bg-[#121817] px-2.5 py-2 text-[12px] leading-snug text-[#0D3B38] dark:text-[#F8FAFC] placeholder:text-[#94A3B8] dark:placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]"></textarea>
+      </div>
+
+      <div class="flex items-center justify-between gap-1.5 shrink-0">
+        <div class="flex items-center gap-1">
+          <button id="btn-cp-rollover" type="button"
+                  title="Lưu ghi chú & đưa việc về Kho cho buổi sau"
+                  class="text-[10.5px] font-semibold px-2 py-1.5 rounded-lg border border-[#F59E0B]/40 dark:border-[#FBBF24]/30 text-[#B45309] dark:text-[#FBBF24] hover:bg-[#FEF3C7] dark:hover:bg-[#FBBF24]/15 transition cursor-pointer whitespace-nowrap">
+            → Kho
+          </button>
+          <button id="btn-cp-skip-or-close" type="button"
+                  class="text-[11px] font-semibold px-2 py-1.5 rounded-lg text-[#52605D] dark:text-[#94A3B8] hover:text-[#0D3B38] dark:hover:text-[#F8FAFC] hover:bg-[#E6F0EC] dark:hover:bg-[#2A3B38] transition cursor-pointer whitespace-nowrap">
+            Bỏ qua
+          </button>
+        </div>
+        <button id="btn-cp-save" type="button"
+                class="flex-1 py-1.5 px-3 rounded-xl bg-[#0D3B38] dark:bg-[#2DD4BF] text-white dark:text-[#121817] hover:bg-[#0F766E] dark:hover:bg-[#14B8A6] text-[11.5px] font-bold transition shadow-sm cursor-pointer whitespace-nowrap">
+          Lưu ghi chú (↵)
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- TOAST FEEDBACK -->
+  <div id="toast" class="pointer-events-auto cursor-pointer fixed inset-x-4 top-2.5 z-[60] hidden transform transition-all duration-300 -translate-y-2 opacity-0" title="Bấm để ẩn thông báo">
+    <div class="flex items-center justify-center gap-1.5 rounded-xl bg-[#0D3B38] text-white dark:bg-[#0D3B38] dark:text-[#F8FAFC] px-3 py-1.5 text-xs font-bold shadow-md dark:shadow-none border border-[#2DD4BF]/40 dark:border-[#2A3B38]">
+      <span id="toast-icon">✨</span>
+      <span id="toast-msg">Đã hoàn thành!</span>
+    </div>
+  </div>
+
+  <script src="js/store.js"></script>
+  <script src="js/timer.js"></script>
+</body>
+</html>
